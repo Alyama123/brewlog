@@ -1,11 +1,10 @@
 # Zum Einfügen in Portainer (Stacks -> Add stack -> Web editor).
 #
 # Voraussetzung: Das Image "brewlog:latest" muss auf dem Docker-Host vorhanden
-# sein. Portainer kann es aus dem Web-Editor heraus nicht bauen, weil der
-# Quellcode dort nicht liegt. Einmalig auf dem Proxmox-Host:
+# sein. Portainer kann es aus dem Web-Editor heraus nicht bauen. Einmalig auf
+# dem Docker-Host, ohne das Repo zu klonen:
 #
-#     tar xzf brewlog-server.tar.gz && cd server
-#     docker build -t brewlog:latest .
+#     docker build -t brewlog:latest https://github.com/Alyama123/brewlog.git#main
 #
 # Zugang gibt es über Benutzerkonten und Gerätetokens aus den Einstellungen.
 # BREWLOG_API_KEY ist nur noch für alte Installationen da, die ihn schon

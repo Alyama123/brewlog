@@ -67,16 +67,36 @@ phone, and the interface is available in German and English.
 
 ## Installation
 
-You need Docker with Compose.
+You need Docker. There are two ways; both end up the same.
+
+### Quick start, without git
+
+Docker builds the image straight from this repository, no clone needed:
 
 ```bash
-git clone <this repo> brewlog && cd brewlog
+docker build -t brewlog:latest https://github.com/Alyama123/brewlog.git#main
+docker run -d --name brewlog --restart unless-stopped \
+  -p 8080:8000 -v brewlog-data:/data brewlog:latest
+```
+
+To update later, run the same `docker build` again, then remove the container
+(`docker rm -f brewlog`) and start it with the same `docker run`. Your data
+stays in the `brewlog-data` volume.
+
+### With Docker Compose
+
+```bash
+git clone https://github.com/Alyama123/brewlog.git && cd brewlog
 cp .env.example .env          # optional: change the port
 docker compose up -d
 ```
 
-Then open `http://<server-ip>:8080` (or the port from your `.env`). On first
-visit you create the admin account. The admin adds further accounts under
+To update: `git pull && docker compose up -d --build`.
+
+### First start
+
+Open `http://<server-ip>:8080` (or the port from your `.env`). On first visit
+you create the admin account. The admin adds further accounts under
 Settings → Accounts; there is deliberately no open sign-up.
 
 Data is stored as a SQLite file in the `brewlog-data` volume.
@@ -84,8 +104,12 @@ Data is stored as a SQLite file in the `brewlog-data` volume.
 ### Portainer
 
 `docker-compose.portainer.yml` is meant to be pasted into Portainer's web
-editor. The image has to be built on the Docker host first
-(`docker build -t brewlog:latest .`); see the comment in the file.
+editor. Portainer can't build the image from there, so build it on the Docker
+host first, again without a clone:
+
+```bash
+docker build -t brewlog:latest https://github.com/Alyama123/brewlog.git#main
+```
 
 ### Access from outside your network
 
