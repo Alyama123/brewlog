@@ -45,7 +45,7 @@ WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 @app.exception_handler(db.OwnershipError)
 def _ownership_error(request: Request, exc: db.OwnershipError) -> JSONResponse:
     """Fremde uuid beim Schreiben: Konflikt, ohne zu verraten, wem sie gehört."""
-    log.warning("Schreibversuch auf fremden Datensatz abgewiesen: %s", exc)
+    log.warning("Rejected write to a record owned by another account: %s", exc)
     return JSONResponse({"detail": "Diese ID ist bereits vergeben."}, status_code=409)
 
 
@@ -826,7 +826,7 @@ def reset_user_password(user_id: int, me: auth.Principal = Depends(require_auth)
         if conn.execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone() is None:
             raise HTTPException(status_code=404, detail="Konto nicht gefunden")
         password = auth.reset_password(user_id, conn)
-    log.info("Verwalter %s hat das Passwort von Konto %s zurückgesetzt", me.user_id, user_id)
+    log.info("Admin %s reset the password of account %s", me.user_id, user_id)
     return {"password": password}
 
 

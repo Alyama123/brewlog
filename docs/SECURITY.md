@@ -99,10 +99,10 @@ would lock everyone else out.
 
 ## If something goes wrong
 
-Failed sign-ins show up in the container log (log messages are in German):
+Failed sign-ins show up in the container log:
 
 ```bash
-docker logs brewlog | grep -i anmeldung
+docker logs brewlog | grep -i sign-in
 ```
 
 If you suspect a device token has leaked: revoke it under Settings → Device

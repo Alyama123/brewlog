@@ -54,22 +54,22 @@ def check_key_strength(key: str) -> None:
     """
     if not key:
         raise WeakKeyError(
-            "BREWLOG_API_KEY ist nicht gesetzt. Erzeuge einen mit: openssl rand -hex 24"
+            "BREWLOG_API_KEY is not set. Create one with: openssl rand -hex 24"
         )
     if key.strip().lower() in FORBIDDEN:
         raise WeakKeyError(
-            "BREWLOG_API_KEY ist ein Platzhalter. Erzeuge einen eigenen mit: "
+            "BREWLOG_API_KEY is a placeholder. Create your own with: "
             "openssl rand -hex 24"
         )
     if len(key) < MIN_KEY_LENGTH:
         raise WeakKeyError(
-            f"BREWLOG_API_KEY ist mit {len(key)} Zeichen zu kurz "
-            f"(mindestens {MIN_KEY_LENGTH}). Erzeuge einen mit: openssl rand -hex 24"
+            f"BREWLOG_API_KEY is too short with {len(key)} characters "
+            f"(at least {MIN_KEY_LENGTH}). Create one with: openssl rand -hex 24"
         )
     if len(key) < RECOMMENDED_KEY_LENGTH:
         log.warning(
-            "BREWLOG_API_KEY ist kürzer als %d Zeichen. Für den Betrieb über das "
-            "Internet dringend länger wählen.", RECOMMENDED_KEY_LENGTH
+            "BREWLOG_API_KEY is shorter than %d characters. Use a longer one if the "
+            "server is reachable from the internet.", RECOMMENDED_KEY_LENGTH
         )
 
 
@@ -111,12 +111,12 @@ class FailureTracker:
             self._locked_until[origin] = now + LOCKOUT_SECONDS
             attempts.clear()
             log.warning(
-                "Zu viele fehlgeschlagene Anmeldungen von %s – für %d Minuten gesperrt",
+                "Too many failed sign-ins from %s – locked out for %d minutes",
                 origin, LOCKOUT_SECONDS // 60,
             )
             return True
 
-        log.info("Fehlgeschlagene Anmeldung von %s (%d/%d)",
+        log.info("Failed sign-in from %s (%d/%d)",
                  origin, len(attempts), MAX_FAILURES)
         self._prune(now)
         return False
@@ -169,7 +169,7 @@ def _trusted_networks() -> list | None:
             for info in socket.getaddrinfo(entry, None):
                 nets.append(ipaddress.ip_network(info[4][0]))
         except OSError:
-            log.warning("BREWLOG_TRUSTED_PROXIES: %s nicht auflösbar", entry)
+            log.warning("BREWLOG_TRUSTED_PROXIES: cannot resolve %s", entry)
     _proxy_cache = (time.monotonic(), raw, nets)
     return nets
 
