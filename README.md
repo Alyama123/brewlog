@@ -20,6 +20,24 @@ of beans and tea, recipes and equipment, and guides you through dial-in
 sessions with concrete suggestions. It runs in the browser on desktop and
 phone, and the interface is available in German and English.
 
+## Screenshots
+
+*All screenshots show made-up demo data.*
+
+![Home screen with bean of the day, dial-in progress and recent brews](docs/screenshots/home.png)
+
+| Logging a brew with a recipe | Dial-in suggestion |
+| --- | --- |
+| ![Brew form with the V60 recipe expanded and the current pour highlighted](docs/screenshots/brew.png) | ![Dial-in session reporting the shot as dialed in](docs/screenshots/dialin.png) |
+
+![Statistics by equipment and beans](docs/screenshots/stats.png)
+
+<p>
+  <img src="docs/screenshots/home-mobile.png" alt="Home screen on a phone" width="280">
+  &nbsp;
+  <img src="docs/screenshots/welcome-mobile.png" alt="Welcome screen on first run" width="280">
+</p>
+
 ## Features
 
 - **Brews**: dose, yield, ratio, time, temperature, grind setting, pressure,
