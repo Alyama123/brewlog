@@ -1,4 +1,11 @@
-# BrewLog
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="web/icons/favicon-dark.svg">
+    <img src="web/icons/favicon.svg" alt="BrewLog logo" width="120">
+  </picture>
+</p>
+
+<h1 align="center">BrewLog</h1>
 
 > [!WARNING]
 > **This is a vibecoded project.** All of the code was written by an AI
