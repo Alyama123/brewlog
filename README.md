@@ -7,7 +7,7 @@
 > and in daily use, but it has not been reviewed line by line by an
 > experienced developer. Use at your own risk, and do not expose it to the
 > internet without a protection layer in front of it. See
-> [docs/SECURITY.md](docs/SECURITY.md) (German).
+> [docs/SECURITY.md](docs/SECURITY.md).
 
 A self-hosted coffee and tea journal. BrewLog records your brews, keeps track
 of beans and tea, recipes and equipment, and guides you through dial-in
@@ -107,7 +107,7 @@ takes its URL as an argument:
 python3 tests/test_endpoints.py http://localhost:8000
 ```
 
-Code comments and the docs in `docs/` are written in German.
+Code comments and `docs/SYNC.md` are written in German.
 
 ## License
 
