@@ -1,0 +1,6 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+
+# Passkeys. Zieht cryptography nach - deshalb bewusst die einzige
+# nennenswerte Abhängigkeit neben FastAPI.
+webauthn==2.5.2

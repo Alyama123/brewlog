@@ -1,0 +1,105 @@
+{
+  "_comment": "Neueste Version zuerst. Die oberste Version ist die aktuelle. Nach einem Update zeigt die App alles, was seit der zuletzt gesehenen Version dazugekommen ist. 'url' kann später auf ein GitHub-Release zeigen; leer heißt kein Link. Symbole: brew, dialin, bean, recipe, stats, ai, help, tablet, tea, timer, lock, check.",
+  "versions": [
+    {
+      "version": "1.6.0",
+      "date": "2026-12-09",
+      "url": null,
+      "items": [
+        {
+          "icon": "help",
+          "de": ["Willkommen und Tour", "Neue Konten werden durch die ersten Schritte geführt. Die Tour lässt sich jederzeit unter Einstellungen → Hilfe neu starten."],
+          "en": ["Welcome and tour", "New accounts are guided through the first steps. You can restart the tour any time under Settings → Help."]
+        },
+        {
+          "icon": "lock",
+          "de": ["Passwort vergessen", "Der Verwalter kann unter Einstellungen → Konten ein Einmal-Passwort vergeben. Den Hinweis dazu gibt es jetzt auch auf der Anmeldeseite."],
+          "en": ["Forgot password", "The administrator can issue a one-time password under Settings → Accounts. The sign-in page now says so, too."]
+        },
+        {
+          "icon": "dialin",
+          "de": ["Dial-In abschließen", "Sitzungen, die fertig sind, lassen sich schließen und verschwinden aus der Liste. Der nächste Dial-In-Brew beginnt wieder bei Runde 1."],
+          "en": ["Finish a dial-in", "Close sessions you are done with to tidy up the list. The next dial-in brew starts again at round 1."]
+        },
+        {
+          "icon": "recipe",
+          "de": ["Rezept beim Brühen", "Im Brew-Formular zeigt „Ansehen“ das gewählte Rezept. Läuft der Timer, ist der aktuelle Schritt hervorgehoben."],
+          "en": ["Recipe while brewing", "In the brew form, “View” shows the selected recipe. While the timer runs, the current step is highlighted."]
+        },
+        {
+          "icon": "brew",
+          "de": ["Druck direkt sichtbar", "Beim Espresso steht der Druck jetzt neben Mahlgrad und Temperatur. Datum und TDS liegen unter „Weitere Angaben“."],
+          "en": ["Pressure up front", "For espresso, pressure now sits next to grind and temperature. Date and TDS are under “More details”."]
+        }
+      ]
+    },
+    {
+      "version": "1.5.0",
+      "date": "2026-12-08",
+      "url": null,
+      "items": [
+        {
+          "icon": "ai",
+          "de": ["KI-Apps verbinden", "Claude oder ChatGPT können deine Brews lesen und auf Wunsch eintragen. Verbindungen siehst und trennst du in den Einstellungen."],
+          "en": ["Connect AI apps", "Claude or ChatGPT can read your brews and log new ones if you allow it. See and remove connections in Settings."]
+        },
+        {
+          "icon": "recipe",
+          "de": ["Rezepte im Detail", "Ein Tipp auf ein Rezept zeigt Werte, Ablauf und wie oft du es genutzt hast. Von dort geht es mit „Damit brühen“ direkt los."],
+          "en": ["Recipe details", "Tap a recipe to see its values, steps and how often you used it, then start right away with “Brew this”."]
+        }
+      ]
+    },
+    {
+      "version": "1.4.0",
+      "date": "2026-12-07",
+      "url": null,
+      "items": [
+        {
+          "icon": "tablet",
+          "de": ["Tablet und Tastatur", "Eigenes Layout für Tablets, eine Adresse je Ansicht und ein schnelleres Brew-Formular."],
+          "en": ["Tablet and keyboard", "A dedicated tablet layout, an address per view and a faster brew form."]
+        }
+      ]
+    },
+    {
+      "version": "1.3.0",
+      "date": "2026-11-28",
+      "url": null,
+      "items": [
+        {
+          "icon": "timer",
+          "de": ["Druck und Zeitbezug", "Pro Brew lässt sich festhalten, mit welchem Druck er lief und ob die Zeit ab Pumpe oder ab den ersten Tropfen zählt."],
+          "en": ["Pressure and timing", "Record the pressure of each brew and whether the time counts from the pump or from the first drops."]
+        },
+        {
+          "icon": "brew",
+          "de": ["Milchgetränke und Detailansicht", "Brews mit Milch werden markiert, und ein Tipp auf einen Brew zeigt alle Werte auf einen Blick."],
+          "en": ["Milk drinks and details", "Brews with milk are marked, and tapping a brew shows all its values at a glance."]
+        }
+      ]
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-10-31",
+      "url": null,
+      "items": [
+        {
+          "icon": "tea",
+          "de": ["Tee", "Tee hat eigene Sorten, Geräte und Frische-Regeln: Pu-Erh reift, statt alt zu werden."],
+          "en": ["Tea", "Tea has its own types, equipment and freshness rules: pu-erh matures instead of going stale."]
+        },
+        {
+          "icon": "stats",
+          "de": ["Geschmack beschreiben", "Säure, Süße und Aromen pro Brew, ausgewertet je Bohne in der Statistik."],
+          "en": ["Describe the taste", "Acidity, sweetness and flavour notes per brew, summarised per bean in the statistics."]
+        },
+        {
+          "icon": "lock",
+          "de": ["Tokens nur zum Lesen", "Zugriffe für andere Geräte und Dienste können auf Lesen beschränkt werden."],
+          "en": ["Read-only tokens", "Access tokens for other devices and services can be limited to reading."]
+        }
+      ]
+    }
+  ]
+}

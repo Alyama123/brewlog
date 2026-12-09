@@ -1,0 +1,16 @@
+services:
+  brewlog:
+    build: .
+    container_name: brewlog
+    restart: unless-stopped
+    environment:
+      BREWLOG_DB: /data/brewlog.db
+    volumes:
+      - brewlog-data:/data
+    ports:
+      # Nur im Heimnetz erreichbar. Für Zugriff von außen bräuchte es
+      # zusätzlich einen Reverse Proxy mit HTTPS.
+      - "${BREWLOG_PORT:-8000}:8000"
+
+volumes:
+  brewlog-data:

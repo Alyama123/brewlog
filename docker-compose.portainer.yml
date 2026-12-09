@@ -1,0 +1,37 @@
+# Zum Einfügen in Portainer (Stacks -> Add stack -> Web editor).
+#
+# Voraussetzung: Das Image "brewlog:latest" muss auf dem Docker-Host vorhanden
+# sein. Portainer kann es aus dem Web-Editor heraus nicht bauen, weil der
+# Quellcode dort nicht liegt. Einmalig auf dem Proxmox-Host:
+#
+#     tar xzf brewlog-server.tar.gz && cd server
+#     docker build -t brewlog:latest .
+#
+# Zugang gibt es über Benutzerkonten und Gerätetokens aus den Einstellungen.
+# BREWLOG_API_KEY ist nur noch für alte Installationen da, die ihn schon
+# benutzen - neu nicht setzen. Wer ihn braucht, setzt ihn in Portainer unter
+# "Environment variables", nicht hier im Klartext.
+
+services:
+  brewlog:
+    image: brewlog:latest
+    container_name: brewlog
+    restart: unless-stopped
+    environment:
+      BREWLOG_DB: /data/brewlog.db
+    volumes:
+      - brewlog-data:/data
+    ports:
+      # Host-Port 8080, weil Portainer selbst 8000 für seinen Edge-Tunnel belegt.
+      # Im Container bleibt es 8000.
+      - "8080:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  brewlog-data:

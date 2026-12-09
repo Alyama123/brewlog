@@ -1,0 +1,113 @@
+# BrewLog
+
+> [!WARNING]
+> **This is a vibecoded project.** Almost all of the code was written by an AI
+> (Claude), through conversation and instructions, not by hand. It is tested
+> and in daily use, but it has not been reviewed line by line by an
+> experienced developer. Use at your own risk, and do not expose it to the
+> internet without a protection layer in front of it. See
+> [docs/SECURITY.md](docs/SECURITY.md) (German).
+
+A self-hosted coffee and tea journal. BrewLog records your brews, keeps track
+of beans and tea, recipes and equipment, and guides you through dial-in
+sessions with concrete suggestions. It runs in the browser on desktop and
+phone, and the interface is available in German and English.
+
+## Features
+
+- **Brews**: dose, yield, ratio, time, temperature, grind setting, pressure,
+  TDS, rating and taste axes. Built-in timer; the selected recipe can be
+  expanded while brewing, with the current step highlighted.
+- **Beans and tea**: inventory with roaster, origin, process, roast level and
+  roast date. Stock is deducted automatically when you log a brew.
+- **Dial-in**: sessions per bean and brewer. From your last brew, BrewLog
+  suggests a concrete adjustment: grind finer or coarser, time, dose, yield.
+  Sessions can be closed once you're dialed in.
+- **Recipes** with optional timed steps, **equipment**, **statistics**.
+- **First run**: welcome screens with setup (coffee, tea or both; starter
+  brewers and recipes), a short guided tour, and "What's new" after updates.
+- **Accounts**: multiple users with separate journals, passkeys, and device
+  tokens (optionally read-only) for Home Assistant and similar tools.
+- **AI connector**: an MCP server with OAuth at `/mcp`, so an AI assistant
+  such as Claude can read your journal and, if allowed, log brews.
+- **Backup**: export and import as JSON.
+
+## Installation
+
+You need Docker with Compose.
+
+```bash
+git clone <this repo> brewlog && cd brewlog
+cp .env.example .env          # optional: change the port
+docker compose up -d
+```
+
+Then open `http://<server-ip>:8080` (or the port from your `.env`). On first
+visit you create the admin account. The admin adds further accounts under
+Settings → Accounts; there is deliberately no open sign-up.
+
+Data is stored as a SQLite file in the `brewlog-data` volume.
+
+### Portainer
+
+`docker-compose.portainer.yml` is meant to be pasted into Portainer's web
+editor. The image has to be built on the Docker host first
+(`docker build -t brewlog:latest .`); see the comment in the file.
+
+### Access from outside your network
+
+Use a Cloudflare Tunnel with Cloudflare Access in front of it, see
+`docker-compose.tunnel.yml` and [docs/SECURITY.md](docs/SECURITY.md). The
+server itself only speaks plain HTTP.
+
+## Configuration
+
+Everything is configured through environment variables, all optional:
+
+| Variable | Purpose |
+| --- | --- |
+| `BREWLOG_DB` | Database path, `/data/brewlog.db` inside the container |
+| `BREWLOG_PORT` | Host port in `docker-compose.yml`, default 8000 |
+| `BREWLOG_TRUST_PROXY` | `1` behind a tunnel or reverse proxy: honor forwarded client IP and HTTPS headers |
+| `BREWLOG_TRUSTED_PROXIES` | Only trust those headers from these proxies (names, IPs, networks); recommended if the server is also reachable directly |
+| `BREWLOG_PUBLIC_URL` | Fixed public URL, e.g. for the AI connector |
+| `BREWLOG_RP_ID` | Passkey domain, if it differs from the request host |
+| `BREWLOG_TZ` | Time zone for the AI connector, default `Europe/Berlin` |
+| `BREWLOG_API_KEY` | Legacy installations only; don't set it on new ones |
+
+## Forgot your password?
+
+The admin can issue a one-time password under Settings → Accounts. If the
+admin is locked out:
+
+```bash
+docker exec -it brewlog python -m brewlog.admin reset-password
+```
+
+## Development
+
+Without Docker, using Python 3.12:
+
+```bash
+pip install -r requirements.txt
+BREWLOG_DB=./dev.db uvicorn brewlog.main:app --reload
+```
+
+Tests are plain scripts, no test framework:
+
+```bash
+for t in tests/test_*.py; do [ "$t" = tests/test_endpoints.py ] || python3 "$t"; done
+```
+
+`tests/test_endpoints.py` needs a running server with an empty database and
+takes its URL as an argument:
+
+```bash
+python3 tests/test_endpoints.py http://localhost:8000
+```
+
+Code comments and the docs in `docs/` are written in German.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

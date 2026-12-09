@@ -1,0 +1,233 @@
+{
+  "_comment": [
+    "Prüffälle der überarbeiteten Dial-In-Logik (Server, brewlog/dialin.py).",
+    "Neu gegenüber Fassung 1: Die Durchlaufzeit entscheidet mit, ob überhaupt am",
+    "Mahlgrad gedreht wird. Sauer bei langer Zeit führt jetzt zu GRÖBER statt",
+    "FEINER - feiner mahlen würde die Ursache (ungleichmäßiger Durchfluss oder",
+    "zu kaltes Wasser) verschlimmern.",
+    "",
+    "Die Android-App nutzt noch dialin-cases.json. Sobald sie nachgezogen ist,",
+    "wird diese Datei maßgeblich und die alte entfällt."
+  ],
+  "cases": [
+    {
+      "name": "Ausgewogen und gut bewertet -> dialed in",
+      "brew": {"sourness": 0, "bitterness": 0, "strength": 0, "rating": 5,
+               "doseGrams": 18, "yieldGrams": 36, "brewTimeSeconds": 28,
+               "waterTempCelsius": 93, "grindSetting": "7.5"},
+      "deviceCategory": "ESPRESSO",
+      "expect": {"isDialedIn": true, "grindDirection": "SAME", "flowPhase": "ON_TARGET"}
+    },
+
+    {
+      "name": "Sauer und zu schnell -> feiner",
+      "brew": {"sourness": 2, "bitterness": 0, "strength": 0, "rating": 2,
+               "doseGrams": 18, "yieldGrams": 36, "brewTimeSeconds": 18,
+               "waterTempCelsius": 93, "grindSetting": "9"},
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "title": "Zu sauer – zu schnell durchgelaufen",
+        "grindDirection": "FINER",
+        "flowPhase": "FAST",
+        "suggestedTimeSeconds": 21
+      }
+    },
+
+    {
+      "name": "Der gemeldete Fall: sauer trotz über 30 Sekunden -> NICHT feiner",
+      "brew": {"sourness": 2, "bitterness": 0, "strength": 0, "rating": 2,
+               "doseGrams": 18, "yieldGrams": 36, "brewTimeSeconds": 35,
+               "waterTempCelsius": 92, "grindSetting": "6"},
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "title": "Zu sauer trotz langer Durchlaufzeit",
+        "grindDirection": "COARSER",
+        "flowPhase": "SLOW",
+        "suggestedTempCelsius": 93.5
+      }
+    },
+
+    {
+      "name": "Sauer bei langer Zeit und kurzer Ratio -> Ausbeute verlängern",
+      "brew": {"sourness": 2, "bitterness": 0, "strength": 0, "rating": 2,
+               "doseGrams": 18, "yieldGrams": 27, "brewTimeSeconds": 40,
+               "waterTempCelsius": 93, "grindSetting": "5"},
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "grindDirection": "COARSER",
+        "flowPhase": "SLOW",
+        "suggestedYieldGrams": 36.0
+      }
+    },
+
+    {
+      "name": "Sauer bei passender Zeit und kurzer Ratio -> länger laufen lassen, Mahlgrad bleibt",
+      "brew": {"sourness": 2, "bitterness": 0, "strength": 0, "rating": 2,
+               "doseGrams": 18, "yieldGrams": 27, "brewTimeSeconds": 27,
+               "waterTempCelsius": 94, "grindSetting": "7"},
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "title": "Zu sauer bei passender Zeit",
+        "grindDirection": "SAME",
+        "flowPhase": "ON_TARGET",
+        "suggestedYieldGrams": 36.0
+      }
+    },
+
+    {
+      "name": "Sauer bei passender Zeit, Ratio und Temperatur in Ordnung -> doch feiner",
+      "brew": {"sourness": 2, "bitterness": 0, "strength": 0, "rating": 2,
+               "doseGrams": 18, "yieldGrams": 36, "brewTimeSeconds": 28,
+               "waterTempCelsius": 95, "grindSetting": "7"},
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "title": "Zu sauer bei passender Zeit",
+        "grindDirection": "FINER",
+        "flowPhase": "ON_TARGET"
+      }
+    },
+
+    {
+      "name": "Lungo läuft legitim länger und gilt nicht als zu langsam",
+      "brew": {"sourness": 2, "bitterness": 0, "strength": 0, "rating": 2,
+               "doseGrams": 18, "yieldGrams": 54, "brewTimeSeconds": 36,
+               "waterTempCelsius": 95, "grindSetting": "7"},
+      "deviceCategory": "ESPRESSO",
+      "expect": {"flowPhase": "ON_TARGET"}
+    },
+
+    {
+      "name": "Ristretto: 30 Sekunden sind hier bereits zu lang",
+      "brew": {"sourness": 2, "bitterness": 0, "strength": 0, "rating": 2,
+               "doseGrams": 18, "yieldGrams": 25, "brewTimeSeconds": 30,
+               "waterTempCelsius": 93, "grindSetting": "5"},
+      "deviceCategory": "ESPRESSO",
+      "expect": {"flowPhase": "SLOW", "grindDirection": "COARSER"}
+    },
+
+    {
+      "name": "Bitter und zu lang -> gröber",
+      "brew": {"sourness": 0, "bitterness": 2, "strength": 0, "rating": 2,
+               "doseGrams": 18, "yieldGrams": 36, "brewTimeSeconds": 38,
+               "waterTempCelsius": 93, "grindSetting": "5"},
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "title": "Zu bitter – zu lange gelaufen",
+        "grindDirection": "COARSER",
+        "flowPhase": "SLOW",
+        "suggestedTimeSeconds": 35
+      }
+    },
+
+    {
+      "name": "Bitter trotz kurzer Zeit -> Temperatur senken, Mahlgrad bleibt",
+      "brew": {"sourness": 0, "bitterness": 2, "strength": 0, "rating": 2,
+               "doseGrams": 18, "yieldGrams": 36, "brewTimeSeconds": 20,
+               "waterTempCelsius": 96, "grindSetting": "9"},
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "title": "Zu bitter trotz kurzer Zeit",
+        "grindDirection": "SAME",
+        "flowPhase": "FAST",
+        "suggestedTempCelsius": 94.0
+      }
+    },
+
+    {
+      "name": "Bitter bei passender Zeit und langer Ratio -> Ratio kürzen",
+      "brew": {"sourness": 0, "bitterness": 2, "strength": 0, "rating": 2,
+               "doseGrams": 18, "yieldGrams": 45, "brewTimeSeconds": 31,
+               "waterTempCelsius": 94, "grindSetting": "7"},
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "title": "Zu bitter bei passender Zeit",
+        "suggestedTempCelsius": 92.5,
+        "suggestedYieldGrams": 36.0
+      }
+    },
+
+    {
+      "name": "Sauer UND bitter bei langer Zeit -> Kanalbildung plus gröber",
+      "brew": {"sourness": 2, "bitterness": 2, "strength": 0, "rating": 2,
+               "doseGrams": 18, "yieldGrams": 36, "brewTimeSeconds": 38,
+               "waterTempCelsius": 93, "grindSetting": "6"},
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "title": "Unausgewogen / Kanalbildung möglich",
+        "grindDirection": "COARSER",
+        "flowPhase": "SLOW"
+      }
+    },
+
+    {
+      "name": "Sauer UND bitter im Zielfenster -> Mahlgrad bleibt",
+      "brew": {"sourness": 2, "bitterness": 2, "strength": 0, "rating": 2,
+               "doseGrams": 18, "yieldGrams": 36, "brewTimeSeconds": 28,
+               "waterTempCelsius": 93, "grindSetting": "7"},
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "title": "Unausgewogen / Kanalbildung möglich",
+        "grindDirection": "SAME"
+      }
+    },
+
+    {
+      "name": "Zu schwach beim Espresso -> Dosis +0.5g",
+      "brew": {"sourness": 0, "bitterness": 0, "strength": -1, "rating": 2,
+               "doseGrams": 18, "yieldGrams": 36, "brewTimeSeconds": 28,
+               "waterTempCelsius": 93, "grindSetting": "7"},
+      "deviceCategory": "ESPRESSO",
+      "expect": {"title": "Zu schwach", "suggestedDoseGrams": 18.5, "grindDirection": "SAME"}
+    },
+
+    {
+      "name": "Zu stark beim Espresso -> Ausbeute +2g",
+      "brew": {"sourness": 0, "bitterness": 0, "strength": 1, "rating": 2,
+               "doseGrams": 18, "yieldGrams": 36, "brewTimeSeconds": 28,
+               "waterTempCelsius": 93, "grindSetting": "7"},
+      "deviceCategory": "ESPRESSO",
+      "expect": {"title": "Zu stark", "suggestedYieldGrams": 38.0}
+    },
+
+    {
+      "name": "Filter: sauer bei kurzer Kontaktzeit -> feiner",
+      "brew": {"sourness": 2, "bitterness": 0, "strength": 0, "rating": 2,
+               "doseGrams": 20, "yieldGrams": 300, "brewTimeSeconds": 120,
+               "waterTempCelsius": 93, "grindSetting": "grob"},
+      "deviceCategory": "POUR_OVER",
+      "expect": {"grindDirection": "FINER", "flowPhase": "FAST"}
+    },
+
+    {
+      "name": "Filter: sauer trotz langer Kontaktzeit -> nicht feiner",
+      "brew": {"sourness": 2, "bitterness": 0, "strength": 0, "rating": 2,
+               "doseGrams": 20, "yieldGrams": 300, "brewTimeSeconds": 300,
+               "waterTempCelsius": 90, "grindSetting": "fein"},
+      "deviceCategory": "POUR_OVER",
+      "expect": {
+        "title": "Zu sauer trotz langer Durchlaufzeit",
+        "grindDirection": "COARSER",
+        "flowPhase": "SLOW",
+        "suggestedTempCelsius": 91.5
+      }
+    },
+
+    {
+      "name": "Cold Brew: keine Zeitbewertung, Logik fällt auf Geschmack zurück",
+      "brew": {"sourness": 2, "bitterness": 0, "strength": 0, "rating": 2,
+               "doseGrams": 100, "yieldGrams": 1000, "brewTimeSeconds": 43200,
+               "waterTempCelsius": 20, "grindSetting": "grob"},
+      "deviceCategory": "COLD_BREW",
+      "expect": {"flowPhase": "UNKNOWN", "title": "Zu sauer bei passender Zeit"}
+    },
+
+    {
+      "name": "Ausgewogen aber schlecht bewertet -> kleine Anpassung",
+      "brew": {"sourness": 0, "bitterness": 0, "strength": 0, "rating": 2,
+               "doseGrams": 18, "yieldGrams": 36, "brewTimeSeconds": 28,
+               "waterTempCelsius": 93, "grindSetting": "7"},
+      "deviceCategory": "ESPRESSO",
+      "expect": {"title": "Kleine Anpassung", "grindDirection": "SAME", "isDialedIn": false}
+    }
+  ]
+}

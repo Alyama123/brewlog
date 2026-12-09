@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrewLog – Zugriff erlauben</title>
+<link rel="icon" type="image/svg+xml" href="/static/icons/favicon.svg">
+<link rel="stylesheet" href="/static/style.css?v=__ASSET_VERSION__">
+</head>
+<body>
+<main class="oauth">
+  <section class="card">
+    <h2>{{client_name}} möchte auf dein BrewLog zugreifen</h2>
+    <p>Danach geht es zurück zu <span class="host">{{redirect_host}}</span>.</p>
+    <p>Erlaubt wird:</p>
+    <ul>{{scope_items}}</ul>
+    <p class="muted">Löschen ist darüber nicht möglich. Die Verbindung lässt sich
+      jederzeit unter Einstellungen → Verbundene KI-Apps trennen.</p>
+
+    <div id="signedIn" {{hide_signed_in}}>
+      <p>Angemeldet als <strong>{{username}}</strong>.</p>
+      <div class="row">
+        <button type="button" class="primary" id="allowBtn">Erlauben</button>
+        <button type="button" id="denyBtn">Ablehnen</button>
+      </div>
+    </div>
+
+    <div id="signedOut" {{hide_signed_out}}>
+      <p>Bitte zuerst anmelden.</p>
+      <div class="row">
+        <button type="button" class="primary" id="passkeyBtn">Mit Passkey anmelden</button>
+      </div>
+      <form id="pwForm">
+        <div class="grid">
+          <label><span>Benutzername</span><input id="pwUser" autocomplete="username" required></label>
+          <label><span>Passwort</span><input type="password" id="pwPass" autocomplete="current-password" required></label>
+        </div>
+        <div class="row"><button type="submit">Mit Passwort anmelden</button></div>
+      </form>
+    </div>
+
+    <p id="oauthError" class="error" hidden></p>
+  </section>
+</main>
+<script src="/static/oauth.js?v=__ASSET_VERSION__"></script>
+</body>
+</html>

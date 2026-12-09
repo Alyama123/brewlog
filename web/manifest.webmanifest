@@ -1,0 +1,15 @@
+{
+  "name": "BrewLog",
+  "short_name": "BrewLog",
+  "description": "Kaffee-Brüh-Tagebuch",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ece0d1",
+  "theme_color": "#634832",
+  "icons": [
+    { "src": "/static/icons/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

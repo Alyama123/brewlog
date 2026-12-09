@@ -1,0 +1,187 @@
+{
+  "_comment": [
+    "Gemeinsame Prüffälle für die Dial-In-Empfehlung.",
+    "App (Kotlin) und Server (Python) haben je eine eigene Implementierung.",
+    "Beide werden gegen diese Datei geprüft, damit sie nicht auseinanderlaufen -",
+    "sonst empfiehlt die App etwas anderes als die Web-UI.",
+    "Beim Ändern der Logik zuerst hier die Erwartung anpassen."
+  ],
+  "cases": [
+    {
+      "name": "Ausgewogen und gut bewertet -> dialed in",
+      "brew": {
+        "sourness": 0, "bitterness": 0, "strength": 0, "rating": 5,
+        "doseGrams": 18.0, "yieldGrams": 36.0, "brewTimeSeconds": 28,
+        "grindSetting": "7.5"
+      },
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "title": "Dialed in! 🎯",
+        "grindDirection": "SAME",
+        "isDialedIn": true,
+        "suggestedDoseGrams": 18.0,
+        "suggestedYieldGrams": 36.0,
+        "suggestedTimeSeconds": 28
+      }
+    },
+    {
+      "name": "Nur kleine Abweichungen, hohe Bewertung -> dialed in",
+      "brew": {
+        "sourness": 1, "bitterness": 1, "strength": 0, "rating": 4,
+        "doseGrams": 18.0, "yieldGrams": 36.0, "brewTimeSeconds": 28,
+        "grindSetting": "7.5"
+      },
+      "deviceCategory": "ESPRESSO",
+      "expect": { "isDialedIn": true, "grindDirection": "SAME" }
+    },
+    {
+      "name": "Ausgewogen aber schlecht bewertet -> keine Fertigmeldung",
+      "brew": {
+        "sourness": 0, "bitterness": 0, "strength": 0, "rating": 2,
+        "doseGrams": 18.0, "yieldGrams": 36.0, "brewTimeSeconds": 28,
+        "grindSetting": "7.5"
+      },
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "title": "Kleine Anpassung",
+        "grindDirection": "SAME",
+        "isDialedIn": false
+      }
+    },
+    {
+      "name": "Sauer -> feiner mahlen, Espresso verlängert die Zeit",
+      "brew": {
+        "sourness": 2, "bitterness": 0, "strength": 0, "rating": 2,
+        "doseGrams": 18.0, "yieldGrams": 36.0, "brewTimeSeconds": 24,
+        "grindSetting": "8"
+      },
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "title": "Zu sauer (unterextrahiert)",
+        "grindDirection": "FINER",
+        "isDialedIn": false,
+        "suggestedTimeSeconds": 27
+      }
+    },
+    {
+      "name": "Sauer beim Filter -> feiner, Zeit unverändert",
+      "brew": {
+        "sourness": 2, "bitterness": 0, "strength": 0, "rating": 2,
+        "doseGrams": 20.0, "yieldGrams": 300.0, "brewTimeSeconds": 180,
+        "grindSetting": "medium"
+      },
+      "deviceCategory": "POUR_OVER",
+      "expect": {
+        "title": "Zu sauer (unterextrahiert)",
+        "grindDirection": "FINER",
+        "suggestedTimeSeconds": 180
+      }
+    },
+    {
+      "name": "Espresso-Zeit wird bei 40s gedeckelt",
+      "brew": {
+        "sourness": 2, "bitterness": 0, "strength": 0, "rating": 2,
+        "doseGrams": 18.0, "yieldGrams": 36.0, "brewTimeSeconds": 39,
+        "grindSetting": "8"
+      },
+      "deviceCategory": "ESPRESSO",
+      "expect": { "suggestedTimeSeconds": 40 }
+    },
+    {
+      "name": "Bitter -> gröber mahlen, Espresso verkürzt die Zeit",
+      "brew": {
+        "sourness": 0, "bitterness": 2, "strength": 0, "rating": 2,
+        "doseGrams": 18.0, "yieldGrams": 36.0, "brewTimeSeconds": 32,
+        "grindSetting": "6"
+      },
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "title": "Zu bitter (überextrahiert)",
+        "grindDirection": "COARSER",
+        "suggestedTimeSeconds": 29
+      }
+    },
+    {
+      "name": "Espresso-Zeit wird bei 15s nach unten gedeckelt",
+      "brew": {
+        "sourness": 0, "bitterness": 2, "strength": 0, "rating": 2,
+        "doseGrams": 18.0, "yieldGrams": 36.0, "brewTimeSeconds": 16,
+        "grindSetting": "6"
+      },
+      "deviceCategory": "ESPRESSO",
+      "expect": { "suggestedTimeSeconds": 15 }
+    },
+    {
+      "name": "Sauer UND bitter -> Kanalbildung, Mahlgrad bleibt",
+      "brew": {
+        "sourness": 2, "bitterness": 2, "strength": 0, "rating": 2,
+        "doseGrams": 18.0, "yieldGrams": 36.0, "brewTimeSeconds": 28,
+        "grindSetting": "7"
+      },
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "title": "Unausgewogen / Kanalbildung möglich",
+        "grindDirection": "SAME",
+        "suggestedTimeSeconds": 28
+      }
+    },
+    {
+      "name": "Zu schwach beim Espresso -> Dosis +0.5g",
+      "brew": {
+        "sourness": 0, "bitterness": 0, "strength": -1, "rating": 2,
+        "doseGrams": 18.0, "yieldGrams": 36.0, "brewTimeSeconds": 28,
+        "grindSetting": "7"
+      },
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "title": "Zu schwach",
+        "suggestedDoseGrams": 18.5,
+        "grindDirection": "SAME"
+      }
+    },
+    {
+      "name": "Zu schwach beim Filter -> Dosis +1g",
+      "brew": {
+        "sourness": 0, "bitterness": 0, "strength": -1, "rating": 2,
+        "doseGrams": 20.0, "yieldGrams": 300.0, "brewTimeSeconds": 180,
+        "grindSetting": "medium"
+      },
+      "deviceCategory": "POUR_OVER",
+      "expect": { "title": "Zu schwach", "suggestedDoseGrams": 21.0 }
+    },
+    {
+      "name": "Zu stark beim Espresso -> Ausbeute +2g",
+      "brew": {
+        "sourness": 0, "bitterness": 0, "strength": 1, "rating": 2,
+        "doseGrams": 18.0, "yieldGrams": 36.0, "brewTimeSeconds": 28,
+        "grindSetting": "7"
+      },
+      "deviceCategory": "ESPRESSO",
+      "expect": { "title": "Zu stark", "suggestedYieldGrams": 38.0 }
+    },
+    {
+      "name": "Zu stark beim Filter -> Ausbeute +10g",
+      "brew": {
+        "sourness": 0, "bitterness": 0, "strength": 1, "rating": 2,
+        "doseGrams": 20.0, "yieldGrams": 300.0, "brewTimeSeconds": 180,
+        "grindSetting": "medium"
+      },
+      "deviceCategory": "POUR_OVER",
+      "expect": { "title": "Zu stark", "suggestedYieldGrams": 310.0 }
+    },
+    {
+      "name": "Sauer und zu schwach -> Titel bleibt bei der Extraktion",
+      "brew": {
+        "sourness": 2, "bitterness": 0, "strength": -1, "rating": 2,
+        "doseGrams": 18.0, "yieldGrams": 36.0, "brewTimeSeconds": 28,
+        "grindSetting": "8"
+      },
+      "deviceCategory": "ESPRESSO",
+      "expect": {
+        "title": "Zu sauer (unterextrahiert)",
+        "grindDirection": "FINER",
+        "suggestedDoseGrams": 18.5
+      }
+    }
+  ]
+}

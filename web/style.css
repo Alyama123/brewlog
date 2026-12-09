@@ -1,0 +1,1820 @@
+/* ------------------------------------------------------------------
+   Farbrollen
+
+   Zwei Themes aus den Paletten des Logos. Alle Farben laufen über
+   Variablen - stünde irgendwo noch ein festes #fff, bliebe die Fläche
+   im Dunkelmodus weiß.
+
+   Die Werte sind auf Kontrast geprüft: Fließtext erreicht überall
+   mindestens 4,5:1 gegen seinen Untergrund.
+   ------------------------------------------------------------------ */
+:root {
+  --bg: #ece0d1;            /* Seite */
+  --surface: #e2d5c4;       /* Karten, Listeneinträge, Eingabefelder */
+  --surface-alt: #d6c6b1;   /* Button-Hover, hervorgehobene Flächen */
+  --accent: #634832;
+  --accent-hover: #7a5940;
+  --on-accent: #ffffff;
+  --ink: #38220f;           /* Fließtext */
+  --muted: #664634;         /* Nebentext, 5:1 auch auf --surface-alt (eingerückte Kästen) */
+  --line: #dbc1ac;
+  --danger: #8c1c15;        /* auf seiner Tönung 5:1; #b3261e kam nur auf 3,8:1 */
+  /* Trennlinien und gefüllte Flächen nach iOS-Vorbild: keine Rahmen,
+     sondern Haarlinien und leicht getönte Füllungen aus der Tinte. */
+  --separator: color-mix(in srgb, var(--ink) 14%, transparent);
+  --fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  --fill-strong: color-mix(in srgb, var(--ink) 10%, transparent);
+  --tint-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  /* Etwas dunkler als der Akzent: auf seiner eigenen Tönung über
+     --surface-alt kam der Akzent nur auf 3,9:1 */
+  --tint-ink: #4e3624;
+  --chrome: color-mix(in srgb, var(--bg) 88%, transparent);
+
+  /* Statusfarben als Variablen, weil sie auf dunklem Grund heller
+     ausfallen müssen - sonst ersaufen sie im Hintergrund. */
+  --tone-good: #4caf50;
+  --tone-ok: #8bc34a;
+  --tone-warn: #ffc107;
+  --tone-attention: #ff9800;
+  --tone-bad: #f44336;
+  --tone-info: #0288d1;
+  --tone-neutral: #8d8378;
+
+  /* Dieselben Töne als Schrift auf ihrer eigenen Tönung (Badges). Die hellen
+     Flächentöne kamen dort nur auf 1,1 bis 3,9:1 - "9d – optimal" war kaum
+     lesbar. Abgedunkelt erreichen alle mindestens 4,8:1, auch auf --surface-alt. */
+  --tone-good-ink: #1d4a20;
+  --tone-ok-ink: #324c12;
+  --tone-warn-ink: #634700;
+  --tone-attention-ink: #773c00;
+  --tone-bad-ink: #7c1812;
+  --tone-info-ink: #01487b;
+  --tone-neutral-ink: #47413b;
+  /* Nebentext auf einer Badge-Fläche: --muted kam dort nur auf 3,9:1 */
+  --badge-ink: var(--ink);
+
+  color-scheme: light;
+}
+
+/* Die dunklen Werte stehen einmal für die Systemvorgabe und einmal für
+   die manuelle Wahl. Doppelt, weil eine Media Query keine Auswahl
+   überschreiben kann, die per Attribut gesetzt wurde. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #2b2523;
+    --surface: #221c1a;
+    --surface-alt: #191413;
+    --accent: #bc5a33;
+    --accent-hover: #d06b41;
+    --on-accent: #ffffff;
+    --ink: #e0c195;
+    --muted: #b49b80;
+    --line: #544641;
+    --danger: #ff6b5e;
+    --separator: color-mix(in srgb, var(--ink) 18%, transparent);
+    --fill: color-mix(in srgb, var(--ink) 8%, transparent);
+    --fill-strong: color-mix(in srgb, var(--ink) 14%, transparent);
+    --tint-soft: color-mix(in srgb, var(--accent) 22%, transparent);
+    /* Der Akzent selbst käme auf der Tönung nur auf 2,6:1 - zu wenig */
+    --tint-ink: #e8956a;
+    --chrome: color-mix(in srgb, var(--bg) 82%, transparent);
+
+    --tone-good: #66bb6a;
+    --tone-ok: #9ccc65;
+    --tone-warn: #ffca28;
+    --tone-attention: #ffa726;
+    --tone-bad: #ff6b5e;
+    --tone-info: #4fc3f7;
+    --tone-neutral: #a89e94;
+    /* Auf dunklem Grund reichen die meisten Töne selbst; Grün, Rot und
+       Grau kamen in eingerückten Kästen nur auf rund 4:1 */
+    --tone-good-ink: #81c784;
+    --tone-ok-ink: var(--tone-ok);
+    --tone-warn-ink: var(--tone-warn);
+    --tone-attention-ink: var(--tone-attention);
+    --tone-bad-ink: #ff8a80;
+    --tone-info-ink: var(--tone-info);
+    --tone-neutral-ink: #bdb5ac;
+    --badge-ink: var(--muted);
+
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #2b2523;
+  --surface: #221c1a;
+  --surface-alt: #191413;
+  --accent: #bc5a33;
+  --accent-hover: #d06b41;
+  --on-accent: #ffffff;
+  --ink: #e0c195;
+  --muted: #b49b80;
+  --line: #544641;
+  --danger: #ff6b5e;
+  --separator: color-mix(in srgb, var(--ink) 18%, transparent);
+  --fill: color-mix(in srgb, var(--ink) 8%, transparent);
+  --fill-strong: color-mix(in srgb, var(--ink) 14%, transparent);
+  --tint-soft: color-mix(in srgb, var(--accent) 22%, transparent);
+  /* Der Akzent selbst käme auf der Tönung nur auf 2,6:1 - zu wenig */
+  --tint-ink: #e8956a;
+  --chrome: color-mix(in srgb, var(--bg) 82%, transparent);
+
+  --tone-good: #66bb6a;
+  --tone-ok: #9ccc65;
+  --tone-warn: #ffca28;
+  --tone-attention: #ffa726;
+  --tone-bad: #ff6b5e;
+  --tone-info: #4fc3f7;
+  --tone-neutral: #a89e94;
+  /* Auf dunklem Grund reichen die meisten Töne selbst; Grün, Rot und
+     Grau kamen in eingerückten Kästen nur auf rund 4:1 */
+  --tone-good-ink: #81c784;
+  --tone-ok-ink: var(--tone-ok);
+  --tone-warn-ink: var(--tone-warn);
+  --tone-attention-ink: var(--tone-attention);
+  --tone-bad-ink: #ff8a80;
+  --tone-info-ink: var(--tone-info);
+  --tone-neutral-ink: #bdb5ac;
+  --badge-ink: var(--muted);
+
+  color-scheme: dark;
+}
+
+/* ------------------------------------------------------------------
+   Typografie, Tiefe, Form und Bewegung nach Apple-Vorbild
+
+   Der Unterschied zu vorher ist weniger einer der Farbe als der Mittel:
+   Material trennt Flächen durch Schlagschatten, Apple durch Haarlinien,
+   getönte Füllungen und Schichtung. Die fünf Elevation-Stufen sind
+   deshalb weg - Schatten trägt nur noch, was wirklich über der Seite
+   schwebt: Leiste, Sheet und Dialog.
+
+   Die Schriftgrade sind die iOS-Textstile bei Standardgröße. Fließtext
+   ist dort 17px, nicht 15 - der auffälligste Einzelunterschied und ein
+   guter Teil davon, warum iOS-Oberflächen ruhiger wirken.
+   ------------------------------------------------------------------ */
+:root {
+  --text-large-title: 34px;
+  --text-title1: 28px;
+  --text-title2: 22px;
+  --text-title3: 20px;
+  --text-headline: 17px;  /* wie Body, nur halbfett */
+  --text-body: 17px;
+  --text-callout: 16px;
+  --text-subhead: 15px;
+  --text-footnote: 13px;
+  --text-caption: 12px;
+
+  /* Große Grade laufen enger zusammen, Versalien weiter auseinander */
+  --track-tight: -0.021em;
+  --track-wide: 0.06em;
+
+  /* Nur noch zwei Schatten, beide weich und tief angesetzt: Schwebendes
+     soll nicht leuchten, sondern knapp abheben. */
+  --shadow-bar: 0 4px 16px rgba(0, 0, 0, .10);
+  --shadow-float: 0 8px 28px rgba(0, 0, 0, .18), 0 2px 8px rgba(0, 0, 0, .10);
+
+  /* Formstufen im iOS-Bereich: flacher gestaffelt als die Material-Skala,
+     dafür durchgehend weich. */
+  /* Abstände auf einem 8er-Raster mit 4er-Zwischenschritten. Vorher lagen
+     im Stylesheet neun verschiedene Innenabstände und acht verschiedene
+     Lücken - ohne System wirkt das unruhig, auch wenn man nicht benennen
+     kann, woran es liegt. */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+
+  --shape-xs: 10px;    /* Eingabefelder */
+  --shape-s: 10px;     /* Flächen innerhalb einer Karte */
+  --shape-m: 12px;     /* Karten, Gruppen, Listenzeilen */
+  --shape-l: 12px;     /* Menüeinträge */
+  --shape-xl: 14px;    /* Sheets und Dialoge */
+  --shape-full: 999px; /* Knöpfe, Marken */
+
+  /* Die Kurve, mit der iOS seine Sheets bewegt: läuft sofort an und bremst
+     lange aus, ohne Überschwung. Die eingestellten Zeiten bleiben. */
+  --ease-enter: cubic-bezier(.32, .72, 0, 1);
+  --ease-standard: cubic-bezier(.32, .72, 0, 1);
+  --dur-enter: 600ms;
+  --dur-exit: 450ms;
+}
+
+* { box-sizing: border-box; }
+
+/* Der Systemrahmen ist ein weißer Kasten und fiel besonders auf, seit die
+   Leistensymbole keine gefüllte Platte mehr haben. Nur bei Tastaturbedienung
+   zeigen, und in der Akzentfarbe. */
+:focus { outline: none; }
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+body {
+  margin: 0;
+  /* -apple-system zuerst: auf dem iPhone ist das San Francisco, und die
+     Grade unten sind dafür gemacht. Überall sonst greift die Systemschrift. */
+  font: var(--text-body)/1.45 -apple-system, BlinkMacSystemFont, system-ui,
+        "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  /* Durch viewport-fit=cover liegt der Bereich unter Statusleiste und
+     Dynamic Island mit im Viewport - sonst rutscht der Titel darunter. */
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 24px 12px;
+  /* Durchscheinend in der Farbe der Seite statt als eingefärbter Balken.
+     Eine getönte Leiste ist ein Android-Merkmal; iOS hält die Ränder neutral
+     und lässt die Akzentfarbe nur das tragen, was anklickbar ist.
+
+     Der Weichzeichner liegt bewusst auf einer eigenen Ebene dahinter und
+     nicht auf dem Kopfbereich selbst: backdrop-filter macht sein Element
+     zum Bezugsrahmen für position:fixed-Kinder. Die Navigationsleiste ist
+     ein solches Kind - mit dem Filter am Kopf maß ihr "bottom" plötzlich
+     ab dessen Unterkante und sie klebte oben am Bildschirm. */
+  background: transparent;
+  border-bottom: 1px solid var(--separator);
+  color: var(--ink);
+  position: sticky;
+  top: 0;
+  /* Über dem Verlauf am unteren Rand (19). Das muss hier stehen und nicht
+     an der Leiste: die Navigation ist ein Kind des Kopfbereichs, und dessen
+     z-index bildet einen eigenen Stapelkontext - ein höherer Wert am nav
+     gilt dann nur innerhalb davon und kommt nie über den Verlauf hinaus. */
+  z-index: 20;
+}
+header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--chrome);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+header h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-headline);
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: var(--track-tight);
+}
+.logo { width: 26px; height: 26px; border-radius: 6px; flex: 0 0 auto; }
+
+/* Das Logo ist dunkler Grund mit hellem B - im Dunkelmodus ein dunkler
+   Fleck auf dunklem Grund. Deshalb eine Fassung mit getauschten Farben. */
+.logo-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .logo-light { display: none; }
+  :root:not([data-theme="light"]) .logo-dark { display: inline-block; }
+}
+:root[data-theme="dark"] .logo-light { display: none; }
+:root[data-theme="dark"] .logo-dark { display: inline-block; }
+:root[data-theme="light"] .logo-light { display: inline-block; }
+:root[data-theme="light"] .logo-dark { display: none; }
+
+nav { display: flex; gap: 4px; }
+.nav-icon { display: none; }
+.nav-only-mobile { display: none; }
+nav button {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  padding: 6px 12px;
+  border-radius: var(--shape-s);
+  cursor: pointer;
+  font-size: var(--text-subhead);
+  min-height: 0;
+}
+nav button:hover { background: var(--fill); color: var(--ink); }
+/* Der aktive Eintrag wird eingefärbt, nicht ausgefüllt - iOS markiert
+   Auswahl über die Tönung, nicht über eine Platte unter dem Text. */
+nav button.active {
+  background: transparent;
+  /* Schrift in 15px: der Akzent selbst kam im Dunkeln nur auf 3,3:1 */
+  color: var(--tint-ink);
+  font-weight: 600;
+}
+.status { margin-left: auto; font-size: var(--text-footnote); color: var(--muted); }
+
+
+main { max-width: 1100px; margin: 24px auto; padding: 0 24px 64px; }
+
+/* Die Überschrift der Ansicht als "Large Title": groß, fett, eng gesetzt.
+   Auf iOS trägt sie die Orientierung, nicht ein eingefärbter Balken. */
+.toolbar { display: flex; align-items: center; gap: var(--sp-4); margin-bottom: var(--sp-4); }
+.toolbar h2 {
+  margin: 0;
+  font-size: var(--text-title1);
+  font-weight: 700;
+  letter-spacing: var(--track-tight);
+}
+.toolbar button { margin-left: auto; }
+/* Auf breiten Fenstern der volle "Large Title"; am Handy wäre er zu wuchtig */
+@media (min-width: 721px) {
+  .toolbar h2 { font-size: var(--text-large-title); }
+}
+
+h2, h3 { color: var(--ink); }
+
+/* Ein Titel als erstes Kind eines Kastens braucht keinen Abstand nach oben -
+   den liefert schon dessen Innenabstand. Ohne das stand er 16+24=40px vom
+   oberen Rand und klebte mit 8px an seinem eigenen Inhalt: er sah aus, als
+   gehöre er zu nichts. Genau das war an den Kartentiteln zu sehen. */
+.card > :first-child,
+.inset > :first-child,
+.tile > :first-child,
+.suggestion > :first-child,
+.sheet-body > :first-child,
+.sheet-body > form > :first-child { margin-top: 0; }
+
+.card > :last-child,
+.inset > :last-child,
+.suggestion > :last-child { margin-bottom: 0; }
+h3 {
+  margin: var(--sp-6) 0 var(--sp-2);
+  font-size: var(--text-headline);
+  font-weight: 600;
+  letter-spacing: var(--track-tight);
+}
+
+/* Karten heben sich durch ihre Fläche ab, nicht durch einen Schatten.
+   Die Haarlinie hält sie auch dann beisammen, wenn der Unterschied zum
+   Seitengrund gering ist. */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--separator);
+  border-radius: var(--shape-m);
+  padding: var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--sp-4);
+}
+.grid .wide { grid-column: span 2; }
+@media (max-width: 640px) { .grid .wide { grid-column: span 1; } }
+
+label {
+  display: flex;
+  flex-direction: column;
+  /* Nähe schlägt Rahmen: 4px zur eigenen Eingabe, 16px zur nächsten Zeile.
+     Das Verhältnis macht die Zugehörigkeit lesbar, ohne Kästen zu ziehen. */
+  gap: var(--sp-1);
+  font-size: var(--text-footnote);
+  color: var(--muted);
+}
+label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); }
+
+/* Gefüllt statt umrandet - das ist die iOS-Form des Eingabefeldes. Der
+   Rahmen fällt weg, die Tönung trägt die Abgrenzung. */
+input, select, textarea {
+  font: inherit;
+  font-size: var(--text-body);
+  padding: 10px var(--sp-3);
+  border: 1px solid transparent;
+  border-radius: var(--shape-xs);
+  background: var(--fill);
+  color: var(--ink);
+  transition: background 120ms var(--ease-standard),
+              border-color 120ms var(--ease-standard);
+}
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: .7; }
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  background: var(--fill-strong);
+  border-color: var(--accent);
+}
+label.check input { width: auto; }
+
+/* ------------------------------------------------------------------
+   Tippbare Bewertung
+
+   Sterne, Punkte und Segmente statt Auswahllisten. Sichtbar kleiner als
+   44px, die Trefferfläche aber nicht - Apples Mindestmaß für alles, was
+   man mit dem Daumen trifft.
+   ------------------------------------------------------------------ */
+.rate-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  min-height: 44px;
+}
+/* 76px reicht für die längste Beschriftung ("zu bitter") und lässt den
+   Segmenten bei 375px Breite gerade genug Platz, in der Zeile zu bleiben. */
+.rate-label { flex: 0 0 76px; font-size: var(--text-subhead); color: var(--ink); }
+.rate-value { font-size: var(--text-footnote); color: var(--muted); }
+.rate-group {
+  margin: var(--sp-4) 0 var(--sp-1);
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--track-wide);
+  color: var(--muted);
+}
+.rate-help {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--text-caption);
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.scale { display: flex; gap: 2px; }
+.scale button {
+  background: transparent;
+  width: 40px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--shape-s);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.scale button:hover { background: var(--fill); }
+.scale-star { font-size: 26px; line-height: 1; color: var(--fill-strong); }
+.scale-star.on { color: var(--accent); }
+.scale-dot::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  opacity: .45;
+  transition: background 120ms var(--ease-standard), opacity 120ms var(--ease-standard);
+}
+.scale-dot.on::before { background: var(--accent); border-color: var(--accent); opacity: 1; }
+
+/* Drei Möglichkeiten nebeneinander - die iOS-Form für eine Wahl aus wenigen */
+.segments {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--shape-full);
+  background: var(--fill);
+}
+.segments button {
+  background: transparent;
+  color: var(--ink);
+  padding: 7px 10px;
+  min-height: 0;
+  font-size: var(--text-subhead);
+}
+.segments button:hover { background: var(--fill-strong); }
+.segments button.on { background: var(--accent); color: var(--on-accent); }
+
+/* Aufklappbarer Bereich für die Beschreibung */
+details.describe {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-1);
+  border-top: 1px solid var(--separator);
+}
+details.describe > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+  color: var(--tint-ink);
+}
+details.describe > summary::-webkit-details-marker { display: none; }
+details.describe > summary::before {
+  content: "›";
+  display: inline-block;
+  font-size: 22px;
+  line-height: 1;
+  transition: rotate 200ms var(--ease-standard);
+}
+details.describe[open] > summary::before { rotate: 90deg; }
+
+/* Aromen zum Antippen */
+.chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.chip {
+  padding: 7px 14px;
+  min-height: 0;
+  font-size: var(--text-subhead);
+  background: var(--fill);
+  color: var(--ink);
+  border: 1px solid transparent;
+}
+.chip:hover { background: var(--fill-strong); }
+.chip.on { background: var(--tint-soft); color: var(--tint-ink); border-color: var(--accent); }
+
+/* Angezeigte Aromen in Listen und Statistik */
+.note-chips { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-1); }
+.note-chip {
+  font-size: var(--text-caption);
+  padding: 2px 8px;
+  border-radius: var(--shape-full);
+  background: var(--tint-soft);
+  color: var(--tint-ink);
+}
+.flavor-bean { padding: var(--sp-3) 0; }
+.flavor-bean:first-child { padding-top: 0; }
+.flavor-bean + .flavor-bean { border-top: 1px solid var(--separator); }
+.flavor-bean .reco-meta { margin: 2px 0 0; }
+@media (min-width: 900px) {
+  #view-stats > .card.wide-card { grid-column: 1 / -1; }
+}
+
+/* Hinweis direkt unter einem Feld - klein, aber in der Warnfarbe: er soll
+   eine Gewohnheit ändern, und ein grauer Satz wird übersehen. */
+.field-hint {
+  font-size: var(--text-caption);
+  color: var(--tone-attention);
+  line-height: 1.35;
+}
+
+/* ------------------------------------------------------------------
+   Aufgeklapptes Auswahlfeld
+
+   Die Liste eines <select> zeichnete bisher das Betriebssystem - weiß mit
+   blauer Markierung, egal welches Theme. Seit "appearance: base-select"
+   (Chrome 135+, Safari 27+) lässt sie sich mit CSS gestalten, ohne die
+   Bedienung nachzubauen: Tastatursteuerung, Fokus und Vorlesbarkeit
+   bleiben die des Browsers.
+
+   Alles steht in @supports, damit ältere Browser schlicht die native
+   Liste behalten statt eine halb gestylte zu bekommen.
+   ------------------------------------------------------------------ */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) { appearance: base-select; }
+
+  select::picker-icon {
+    color: var(--muted);
+    transition: rotate 200ms var(--ease-standard);
+  }
+  select:open::picker-icon { rotate: 180deg; }
+
+  ::picker(select) {
+    background: var(--surface);
+    border: 1px solid var(--separator);
+    border-radius: var(--shape-m);
+    box-shadow: var(--shadow-float);
+    padding: var(--sp-1);
+    /* allow-discrete lässt auch display und overlay mitlaufen, sonst
+       erschiene die Liste hart und verschwände hart. */
+    opacity: 0;
+    transition: opacity 140ms var(--ease-standard),
+                display 140ms allow-discrete,
+                overlay 140ms allow-discrete;
+  }
+  :open::picker(select) { opacity: 1; }
+  @starting-style {
+    :open::picker(select) { opacity: 0; }
+  }
+
+  option {
+    padding: 10px var(--sp-3);
+    border-radius: var(--shape-s);
+    background: transparent;
+    color: var(--ink);
+    font-size: var(--text-body);
+  }
+  option:hover, option:focus { background: var(--fill-strong); }
+  option:checked { color: var(--accent); font-weight: 600; }
+  option::checkmark { color: var(--accent); }
+}
+
+/* Drei Knopfformen wie auf iOS: getönt als Normalfall, gefüllt für die
+   eine wichtige Handlung, rot für das Löschen. Kein Rahmen, kein Schatten -
+   die Füllung macht die Fläche, nicht eine Kante.
+   Beim Drücken sinkt die Deckkraft kurz ab; das ist Apples Rückmeldung
+   anstelle eines Wellen-Effekts. */
+button {
+  font: inherit;
+  font-size: var(--text-callout);
+  font-weight: 500;
+  padding: 10px var(--sp-4);
+  border: none;
+  border-radius: var(--shape-full);
+  background: var(--tint-soft);
+  color: var(--tint-ink);
+  cursor: pointer;
+  transition: opacity 120ms var(--ease-standard),
+              background 120ms var(--ease-standard);
+}
+button:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+button:active { opacity: .55; }
+
+/* Flächen ohne eigenen Körper bleiben ungetönt */
+nav button, .sheet-close { background: transparent; }
+nav button:active, .sheet-close:active { opacity: .5; }
+
+button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+button.primary:hover { background: var(--accent-hover); }
+button.danger {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+button.danger:hover { background: color-mix(in srgb, var(--danger) 20%, transparent); }
+
+.row { display: flex; align-items: center; gap: var(--sp-3); margin-top: var(--sp-4); flex-wrap: wrap; }
+
+/* Einzelne Karten je Eintrag. Eine durchgehende Gruppe mit Haarlinien wäre
+   die iOS-Form, trägt hier aber nicht: die Zeilen haben bis zu drei Knöpfe
+   und werden dadurch so hoch, dass die Gruppe zu einem schweren Block
+   zusammenläuft. Getrennte Karten lassen die Einträge atmen. */
+.list { display: flex; flex-direction: column; gap: var(--sp-3); }
+
+.item {
+  background: var(--surface);
+  border: 1px solid var(--separator);
+  border-radius: var(--shape-m);
+  padding: var(--sp-3) var(--sp-4);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.item .main { flex: 1; min-width: 0; }
+.item .title { font-weight: 600; letter-spacing: var(--track-tight); }
+.item .sub { color: var(--muted); font-size: var(--text-footnote); }
+.item.archived { opacity: .5; }
+
+.badge {
+  font-size: var(--text-caption);
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: var(--surface-alt);
+  color: var(--badge-ink);
+}
+
+/* Statustöne: Fläche ist der Ton selbst, stark aufgehellt. Funktioniert
+   in beiden Themes, weil die Töne pro Theme wechseln. */
+.badge.good      { background: color-mix(in srgb, var(--tone-good) 18%, transparent);      color: var(--tone-good-ink); }
+.badge.ok        { background: color-mix(in srgb, var(--tone-ok) 18%, transparent);        color: var(--tone-ok-ink); }
+.badge.warn      { background: color-mix(in srgb, var(--tone-warn) 18%, transparent);      color: var(--tone-warn-ink); }
+.badge.attention { background: color-mix(in srgb, var(--tone-attention) 18%, transparent); color: var(--tone-attention-ink); }
+.badge.bad       { background: color-mix(in srgb, var(--tone-bad) 18%, transparent);       color: var(--tone-bad-ink); }
+.badge.info      { background: color-mix(in srgb, var(--tone-info) 18%, transparent);      color: var(--tone-info-ink); }
+.badge.neutral   { background: color-mix(in srgb, var(--tone-neutral) 18%, transparent);   color: var(--tone-neutral-ink); }
+.badge.accent    { background: color-mix(in srgb, var(--accent) 18%, transparent);         color: var(--tint-ink); }
+
+.muted { color: var(--muted); font-size: var(--text-footnote); }
+.error { color: var(--danger); }
+.hidden { display: none !important; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.tile {
+  background: var(--surface);
+  border: 1px solid var(--separator);
+  border-radius: var(--shape-m);
+  padding: var(--sp-4);
+  text-align: center;
+}
+/* Zahlen in Tabellenziffern, sonst tanzen sie beim Aktualisieren */
+.tile .value {
+  font-size: var(--text-title1);
+  font-weight: 600;
+  letter-spacing: var(--track-tight);
+  font-variant-numeric: tabular-nums;
+}
+.tile .label { font-size: var(--text-footnote); color: var(--muted); }
+
+.bar-row { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-2) 0; }
+.bar-row .name { flex: 0 0 40%; max-width: 160px; font-size: var(--text-subhead); }
+.bar-row .track { flex: 1; height: 6px; background: var(--fill-strong); border-radius: 3px; overflow: hidden; }
+.bar-row .fill { height: 100%; background: var(--accent); border-radius: 3px; }
+.bar-row .count {
+  width: 32px; text-align: right;
+  font-size: var(--text-footnote); color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.step-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  align-items: flex-end;
+  margin-bottom: var(--sp-2);
+}
+/* Sekunden und Wassermenge tragen dieselbe Klasse und bleiben schmal */
+.step-row .t { width: 96px; flex: 0 0 auto; }
+/* Ohne min-width:0 weigern sich Eingabefelder zu schrumpfen - sie haben von
+   sich aus eine Mindestbreite. Genau daran lief das Rezeptfenster über. */
+.step-row .i { flex: 1 1 180px; min-width: 0; }
+.step-row input { min-width: 0; width: 100%; }
+
+/* Bewertungsverlauf: Gitter und Skala tragen die Ablesbarkeit, die Linie
+   nur den Verlauf. Deshalb ist das Gitter zurückhaltend und die Punkte
+   sind der Teil, den man anfassen kann. */
+/* Kein overflow: visible - Beschriftung, die aus der Zeichenfläche
+   ragt, landet sonst in der Zeile darunter. */
+#ratingChart { width: 100%; height: auto; display: block; }
+#ratingChart .grid line { stroke: var(--line); stroke-width: 2; }
+#ratingChart .axis {
+  fill: var(--muted);
+  font-size: 22px;
+  text-anchor: end;
+  dominant-baseline: middle;
+}
+#ratingChart .axis.start { text-anchor: start; }
+#ratingChart .axis.end { text-anchor: end; }
+#ratingChart .avg {
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 8 8;
+}
+#ratingChart .avg-label { font-size: 20px; text-anchor: start; }
+#ratingChart .line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#ratingChart .area {
+  fill: color-mix(in srgb, var(--accent) 16%, transparent);
+  stroke: none;
+}
+#ratingChart .dot {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 4;
+  transition: r 120ms var(--ease-standard);
+}
+#ratingChart .dot.active { fill: var(--accent); r: 11; }
+/* Unsichtbarer, großzügiger Trefferbereich - der Punkt allein trifft kein Daumen */
+#ratingChart .hit { fill: transparent; cursor: pointer; }
+.chart-hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.chart-value { color: var(--ink); }
+/* Nur ausblenden, nicht ausbauen: der Platz bleibt reserviert, damit die
+   Karte beim Antippen eines Punktes nicht in der Höhe springt. */
+.chart-note.invisible { visibility: hidden; }
+
+#login { max-width: 460px; margin: 60px auto; }
+
+/* Dial-In-Empfehlung */
+.suggestion {
+  margin-top: var(--sp-4);
+  padding: var(--sp-4);
+  border: none;
+  border-radius: var(--shape-s);
+  background: var(--fill);
+}
+/* Der Akzent sitzt in der Überschrift, nicht als Balken an der Kante.
+   Ein 3px-Streifen neben einer gerundeten Fläche liest sich wie ein
+   verrutschter Schatten - im hellen Theme noch deutlicher. */
+.suggestion .title { color: var(--tint-ink); }
+.suggestion .title {
+  font-weight: 600;
+  font-size: var(--text-headline);
+  letter-spacing: var(--track-tight);
+  margin-bottom: 4px;
+}
+.suggestion ul { margin: 10px 0; padding-left: 20px; }
+.suggestion li { margin: 4px 0; }
+.suggestion button { margin-top: 12px; }
+.suggestion .badge { margin-right: 8px; }
+.flowrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 10px; }
+
+/* Datei-Auswahl als Button */
+.filebtn {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px var(--sp-4);
+  border: none;
+  border-radius: var(--shape-full);
+  background: var(--tint-soft);
+  cursor: pointer;
+  font-size: var(--text-callout);
+  color: var(--tint-ink);
+}
+.filebtn:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+
+/* ------------------------------------------------------------------
+   Schmale Bildschirme
+
+   Die Oberfläche war auf Desktop-Eingabe ausgelegt: Kopfzeile in einer
+   Reihe, Listeneinträge mit Buttons daneben, Formularzeilen nebeneinander.
+   Auf dem Handy bricht das alles um; Bedienelemente werden zusätzlich
+   auf Fingergröße gebracht.
+   ------------------------------------------------------------------ */
+
+/* Navigation als Leiste unten bis einschließlich Tablet-Breite. Die obere
+   Leiste mit acht beschrifteten Einträgen braucht rund 1000px; darunter lief
+   sie über den Rand, "Dial-In" brach um und das Fenster scrollte seitlich. */
+@media (max-width: 1023px) {
+
+  header {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+  }
+  header h1 { font-size: 18px; }
+
+  /* Navigation als feste Leiste am unteren Rand: mit dem Daumen erreichbar,
+     und der Kopfbereich bleibt für Titel und Statusmeldung frei.
+     Sieben Einträge passen nur als reine Symbole nebeneinander. */
+  nav {
+    position: fixed;
+    /* Innerhalb des Kopfbereichs; der hebt beide gemeinsam nach oben */
+    z-index: 1;
+    display: flex;
+    gap: 0;
+    /* Schwebend statt am Rand klebend: seitlich eingerückt, abgerundet,
+       mit Abstand zur Gestenleiste randloser Geräte. */
+    left: max(16px, env(safe-area-inset-left, 0px));
+    right: max(16px, env(safe-area-inset-right, 0px));
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    padding: 6px;
+    border-radius: 22px;
+    /* Durchscheinendes Material statt eingefärbter Balken. Das ging früher
+       schief, weil die Leiste im Stapelkontext des Kopfbereichs unter dem
+       Verlauf lag und ihn mit weichzeichnete; seit der Kopfbereich oben
+       liegt, zeichnet sie den Inhalt weich - und genau das ist gemeint. */
+    background: var(--chrome);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border: 1px solid var(--separator);
+    box-shadow: var(--shadow-bar);
+  }
+  nav button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 0;
+    /* 44px ist Apples kleinstes Antippziel; mit Rand kommen wir auf 46 */
+    min-height: 46px;
+    border-radius: 16px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-icon { display: block; width: 24px; height: 24px; }
+  .nav-label { display: none; }
+
+  /* Fünf Einträge: Bohnen, Plus, Start, Dial-In, Mehr.
+     Die Reihenfolge kommt aus dem CSS, damit die DOM-Reihenfolge am Desktop
+     sinnvoll bleibt. Der Rest wandert ins Menü. */
+  .nav-only-mobile { display: flex; }
+  nav button[data-view="beans"]  { order: 1; }
+  #navNewBrew                    { order: 2; }
+  nav button[data-view="home"]   { order: 3; }
+  nav button[data-view="dialin"] { order: 4; }
+  #navMenu                       { order: 5; }
+  .nav-in-menu { display: none; }
+
+  /* Der Start-Knopf ist der Anker - etwas größer als die Nachbarn */
+  nav button[data-view="home"] .nav-icon { width: 27px; height: 27px; }
+
+  /* Keine Platte unter dem Symbol: die Auswahl zeigt sich an der Farbe.
+     So macht es die Tableiste auf iOS, und es ist der Grund, warum sie
+     ruhiger wirkt als eine Leiste mit wanderndem Block. */
+  nav button.active {
+    background: transparent;
+    color: var(--accent);
+    font-weight: normal;
+  }
+  nav button.active .nav-icon { stroke-width: 2.3; }
+
+  .status { order: 2; margin-left: auto; font-size: 12px; }
+
+  /* Platz unter dem Inhalt, damit die Leiste nichts verdeckt */
+  main { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Leiste unten auf dem Tablet: nicht über die ganze Breite gezogen, sonst
+   liegen fünf Symbole 150px auseinander. */
+@media (min-width: 721px) and (max-width: 1023px) {
+  nav {
+    left: 50%;
+    right: auto;
+    width: min(480px, calc(100vw - 32px));
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 720px) {
+
+  /* 16px ist Materials Randmaß für schmale Fenster ("compact"). Derselbe
+     Wert gilt für Kopfbereich, Navileiste, Sheets und Dialoge - eine einzige
+     Fluchtlinie über die ganze Oberfläche. */
+  main {
+    margin: 16px auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  .card { padding: var(--sp-4); }
+
+
+  .toolbar { flex-wrap: wrap; }
+  .toolbar h2 { font-size: 20px; }
+
+  /* Einspaltig; "wide" hat dann keine zweite Spalte mehr zu überspannen */
+  .grid { grid-template-columns: 1fr; gap: 12px; }
+  .grid .wide { grid-column: span 1; }
+
+  /* Kein Zoom beim Antippen: iOS vergrößert bei Feldern unter 16px */
+  input, select, textarea { font-size: 16px; padding: 10px var(--sp-3); }
+
+  button { min-height: 44px; padding: 10px var(--sp-4); }
+
+  /* Listeneintrag: Inhalt oben, Bedienelemente darunter */
+  .item {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    padding: var(--sp-3) var(--sp-4);
+    gap: 8px;
+  }
+  /* Reihenfolge kommt aus dem DOM: Inhalt, Badge, dann Buttons */
+  .item .main { flex: 1 1 100%; }
+  .item button { flex: 1 1 auto; }
+
+  /* Schritt-Zeilen untereinander statt nebeneinander */
+  .step-row { flex-wrap: wrap; gap: 8px; }
+  .step-row .t { width: 100%; }
+  .step-row .i { flex: 1 1 100%; }
+  .step-row > button { width: 100%; }
+
+  .tiles { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .tile .value { font-size: 22px; }
+
+  .bar-row .name { flex: 0 0 34%; font-size: 13px; }
+
+  #login { margin: 32px auto; }
+  #login .row { flex-direction: column; align-items: stretch; }
+}
+
+/* Sehr schmale Geräte */
+@media (max-width: 380px) {
+  .tiles { grid-template-columns: 1fr; }
+  .stat .value { font-size: 20px; }
+  header h1 { font-size: 17px; }
+}
+
+/* Timer im Brew-Formular */
+.timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: var(--sp-4);
+  margin: 4px 0 8px;
+  border: none;
+  border-radius: var(--shape-m);
+  background: var(--fill);
+}
+.timer-display {
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;   /* Ziffern springen sonst in der Breite */
+  letter-spacing: 1px;
+}
+.timer.running .timer-display { color: var(--accent); }
+.timer-buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.timer-buttons button { min-width: 130px; }
+.timer p { margin: 0; }
+
+@media (max-width: 720px) {
+  .timer-display { font-size: 52px; }
+  .timer-buttons { width: 100%; }
+  .timer-buttons button { flex: 1 1 auto; min-width: 0; }
+}
+
+/* Vor der Anmeldung gibt es nichts zu navigieren */
+body.logged-out nav { display: none; }
+
+/* Einmalig angezeigtes Token */
+.token-reveal {
+  margin: 12px 0 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--surface-alt);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 13px;
+  word-break: break-all;
+}
+#setup, #login { max-width: 460px; margin: 60px auto; }
+@media (max-width: 720px) { #setup, #login { margin: 24px auto; } }
+
+/* ------------------------------------------------------------------
+   Startseite
+   ------------------------------------------------------------------ */
+/* Begrüßung samt Zahlen links, die beiden Wege in einen Brew rechts.
+   Beides gleich hoch, damit die Zeile als ein Block liest. */
+.home-top {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: var(--sp-3);
+  margin-bottom: 18px;
+}
+.greeting-card {
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+/* Mittig, damit ein langer Name nicht links klebt und die Zahlen darunter
+   aus der Achse laufen */
+.greeting {
+  font-size: var(--text-title2);
+  font-weight: 700;
+  letter-spacing: var(--track-tight);
+  margin: 0;
+  line-height: 1.2;
+  text-align: center;
+}
+/* Die Zahlen teilen sich die Breite, jede mittig über ihrem Anteil */
+.stat-row { display: flex; gap: 12px; text-align: center; }
+/* Bei Kaffee und Tee sind es drei - auf schmalen Geräten wird es sonst eng */
+.stat-row.three { gap: 4px; }
+.stat-row.three .label { font-size: 11px; }
+.stat { flex: 1 1 0; }
+.stat .label {
+  font-size: var(--text-caption);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: var(--track-wide);
+}
+.stat .value {
+  font-size: var(--text-title2);
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: var(--track-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-actions { display: grid; grid-template-rows: 1fr 1fr; gap: var(--sp-3); }
+.home-actions button { width: 100%; height: 100%; }
+
+/* Die Bohne des Tages steht in einer eigenen Fläche in der Karte - so
+   trennt sich der Vorschlag von der Überschrift. */
+.inset {
+  background: var(--fill);
+  border: none;
+  border-radius: var(--shape-s);
+  padding: var(--sp-3);
+}
+.inset-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
+button.small { padding: var(--sp-2) var(--sp-3); font-size: var(--text-footnote); }
+
+/* Überschrift einer Gruppe: klein, in Versalien, weit gesperrt und
+   zurückgenommen - so beschriftet iOS die Abschnitte einer Liste. */
+.section-heading {
+  margin: 24px 0 8px;
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--track-wide);
+  color: var(--muted);
+}
+.card.compact { padding: var(--sp-3); margin-bottom: 0; cursor: pointer; }
+.card.compact:hover { background: var(--surface-alt); }
+.card.compact:active { opacity: .7; }
+/* Name links, Bewertung rechts - bei fünf Einträgen untereinander bildet
+   sich daraus eine ablesbare Spalte am rechten Rand. */
+.compact-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+.card.compact .reco-meta { margin: 0; }
+
+.reco-name {
+  font-weight: 600;
+  font-size: var(--text-headline);
+  letter-spacing: var(--track-tight);
+}
+.reco-meta { color: var(--muted); font-size: var(--text-footnote); margin: 2px 0 10px; }
+
+/* ------------------------------------------------------------------
+   Sheets
+
+   Fahren von unten ein und lassen den Inhalt darunter stehen. Am Desktop
+   ist "von unten" sinnlos - dort mittig als Dialog.
+   ------------------------------------------------------------------ */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, .45);
+  opacity: 0;
+  transition: opacity var(--dur-exit) var(--ease-standard);
+}
+.sheet-backdrop.open { opacity: 1; transition: opacity var(--dur-enter) var(--ease-enter); }
+
+.sheet {
+  position: fixed;
+  z-index: 31;
+  /* Nicht bis an den Rand: seitlich eingerückt wie die schwebende Leiste,
+     und ab Tablet-Breite bei 640px gedeckelt und mittig - so bleibt der
+     Griff in Daumenreichweite statt quer über die ganze Breite zu laufen.
+     Material deckelt Bottom Sheets an derselben Stelle. */
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: min(640px, calc(100% - 2 * max(16px, env(safe-area-inset-left, 0px))));
+  bottom: 0;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border: 1px solid var(--separator);
+  border-bottom: none;
+  border-radius: var(--shape-xl) var(--shape-xl) 0 0;
+  box-shadow: var(--shadow-float);
+  transform: translateY(100%);
+  /* Hinaus zieht an, herein bremst aus - daher zwei Kurven und zwei Zeiten */
+  transition: transform var(--dur-exit) var(--ease-standard);
+  will-change: transform;
+}
+.sheet.open {
+  transform: translateY(0);
+  transition: transform var(--dur-enter) var(--ease-enter);
+}
+/* Während der Finger zieht, folgt es ohne Verzögerung */
+.sheet.dragging { transition: none; }
+
+/* Griff und Kopfzeile sind die Ziehfläche - deshalb hier kein Textmarkieren
+   und keine Rollgesten des Browsers. */
+.sheet-grip, .sheet-head {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sheet-grip {
+  width: 36px;
+  height: 5px;
+  border-radius: 2.5px;
+  background: var(--muted);
+  opacity: .35;
+  margin: 10px auto 2px;
+  flex: 0 0 auto;
+  cursor: grab;
+}
+.sheet.dragging .sheet-grip { cursor: grabbing; }
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: var(--sp-3) var(--sp-4) var(--sp-2);
+  flex: 0 0 auto;
+}
+.sheet-head h2 {
+  margin: 0;
+  font-size: var(--text-title3);
+  font-weight: 600;
+  letter-spacing: var(--track-tight);
+}
+/* Rundes, getöntes Kreuz oben rechts - die Schließform aus iOS-Sheets */
+.sheet-close {
+  margin-left: auto;
+  border: none;
+  background: var(--fill-strong);
+  color: var(--muted);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  line-height: 1;
+  padding: 0;
+  min-height: 0;
+  /* Neben einem langen, umbrechenden Titel schrumpfte der Kreis sonst zur
+     Ellipse - der Titel nimmt sich jeden Pixel, den man ihm lässt. */
+  flex: 0 0 auto;
+  min-width: 30px;
+  /* Sichtbar 30px wie unter iOS, antippbar 44px */
+  position: relative;
+}
+.sheet-close::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+.sheet-close:hover { background: var(--fill-strong); color: var(--ink); }
+
+/* Kopfzeile mit Abbrechen links und Sichern rechts, Titel in der Mitte -
+   die Form der iOS-Sheets. Sichern ist immer sichtbar, egal wie weit unten
+   im Formular man gerade ist. Beide Knöpfe gleich breit, damit der Titel
+   wirklich mittig steht. */
+.sheet-head-actions { gap: var(--sp-2); }
+.sheet-head-actions h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+  font-size: var(--text-headline);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sheet-action {
+  flex: 0 0 auto;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 8px var(--sp-3);
+}
+#brewCancel { background: transparent; }
+#brewCancel:hover { background: var(--fill); }
+
+/* Modus oben im Formular: ein Schalter statt einer Checkbox am Ende */
+.mode-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  min-height: 44px;
+  margin-bottom: var(--sp-3);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--separator);
+}
+label.switch {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-3);
+  flex: 1 1 auto;
+  color: var(--ink);
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+label.switch span { flex: 1 1 auto; }
+label.switch input[role="switch"] {
+  appearance: none;
+  -webkit-appearance: none;
+  order: 2;
+  flex: 0 0 auto;
+  width: 51px;
+  height: 31px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--fill-strong);
+  position: relative;
+  cursor: pointer;
+  transition: background 200ms var(--ease-standard);
+}
+label.switch input[role="switch"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .25);
+  transition: translate 200ms var(--ease-standard);
+}
+label.switch input[role="switch"]:checked { background: var(--accent); }
+label.switch input[role="switch"]:checked::after { translate: 20px 0; }
+label.switch input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.round-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 0 0 auto;
+}
+.round-field input { width: 72px; }
+@media (prefers-reduced-motion: reduce) {
+  label.switch input[role="switch"], label.switch input[role="switch"]::after { transition: none; }
+}
+
+/* Querlauf ausschließen: eine zu breite Zeile soll umbrechen, nicht das
+   ganze Fenster seitlich scrollbar machen. */
+.sheet-body {
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom, 0px));
+}
+.sheet-form { margin: 0; }
+
+/* ------------------------------------------------------------------
+   Startseite auf breiten Fenstern
+
+   Material nennt dieses Muster "Supporting Pane": ein Hauptbereich mit dem,
+   weswegen man die Seite aufruft, und ein Nebenbereich mit dem, was nur im
+   Bezug dazu Sinn ergibt. Hier also links Begrüßung, der Weg in einen Brew
+   und der Vorschlag des Tages - rechts die laufende Dial-In-Sitzung und der
+   letzte Brew.
+
+   Ein Feed-Raster aus gleichrangigen Kacheln war hier falsch: die drei
+   Karten sind nicht gleichrangig, sie sind unterschiedlich hoch, und über
+   dem kurzen Begrüßungsstreifen klaffte entweder eine Lücke oder er musste
+   freischwebend zentriert werden - beides ohne gemeinsame Kante mit dem
+   Rest. Zwei Bereiche mit einer durchgehenden Fluchtlinie lösen das.
+
+   Aufteilung siebzig zu dreißig; unter 1024px einspaltig wie am Handy.
+   ------------------------------------------------------------------ */
+/* Erst ab 1024px: darunter ist die Leiste unten, und in einer halben
+   Tablet-Spalte wurde "Brew starten" zu einer dreizeiligen Säule. */
+@media (min-width: 1024px) {
+  #view-home {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .home-main, .home-side { display: flex; flex-direction: column; gap: var(--sp-4); }
+  /* Im Raster macht der Abstand die Lücke, nicht der Rand der Karte */
+  #view-home .card,
+  #view-home .home-top { margin-bottom: 0; }
+  #view-home .section-heading { margin-top: 0; }
+
+  /* Am Handy teilen sich die Zahlen die Breite. Auf einem breiten Kasten
+     drifteten sie dadurch an die Ränder - hier stehen sie beieinander. */
+  .stat-row { justify-content: center; gap: 48px; }
+  .stat { flex: 0 0 auto; min-width: 84px; }
+
+  /* Lange Zeilen ermüden. Material rät zu 40-60 Zeichen; der Fließtext in
+     den Karten wird deshalb gedeckelt, die Karte selbst nicht. */
+  .bean-card p, #homeDialin p, .reco-meta { max-width: 58ch; }
+}
+
+
+/* Das Diagramm rechnet in viewBox-Einheiten hoch: auf voller Kartenbreite
+   würden Schrift und Striche mitwachsen und klobig wirken. Gedeckelt und
+   mittig, zusammen mit seiner Beschriftung darunter. */
+
+/* Die Statistik hat dasselbe Problem: nebeneinander statt untereinander,
+   sonst sind die Balken einer Zählung von 15 einen halben Meter lang. Der
+   Verlauf bleibt über die volle Breite - ein Zeitverlauf lebt davon. */
+@media (min-width: 900px) {
+  #view-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  #view-stats .toolbar,
+  #view-stats > .tiles,
+  #view-stats > .card:last-child { grid-column: 1 / -1; }
+  #view-stats .toolbar { margin-bottom: 0; }
+  #view-stats > .tiles { margin-bottom: 0; }
+  #view-stats > .card { margin-bottom: 0; }
+}
+
+/* Das Diagramm rechnet in viewBox-Einheiten hoch: auf voller Kartenbreite
+   würden Schrift und Striche mitwachsen und klobig wirken. Gedeckelt und
+   mittig, zusammen mit seiner Beschriftung darunter. */
+#ratingChart, .chart-hint { max-width: 720px; margin-inline: auto; }
+
+/* ------------------------------------------------------------------
+   Dialog: eigenständiges Fenster statt Sheet
+
+   Für Sachen, die man anlegt und nicht dauernd auf- und zuschiebt -
+   Bohne, Rezept, Gerät. Kommt mittig auf und ploppt dabei leicht auf:
+   von 88% auf 100% mit einem Hauch Überschwung, wie Material seine
+   Dialoge öffnet. Der Weg ist kurz, deshalb darf die Zeit kürzer sein
+   als beim Sheet, das den ganzen Bildschirm hochfährt.
+   ------------------------------------------------------------------ */
+.sheet.dialog {
+  top: 50%;
+  bottom: auto;
+  width: min(680px, calc(100% - 2 * max(16px, env(safe-area-inset-left, 0px))));
+  max-height: 86vh;
+  border: 1px solid var(--separator);
+  border-radius: var(--shape-xl);
+  box-shadow: var(--shadow-float);
+  transform: translateY(-50%) scale(.88);
+  opacity: 0;
+  transition: opacity var(--dur-exit) var(--ease-standard),
+              transform var(--dur-exit) var(--ease-standard);
+}
+.sheet.dialog.open {
+  transform: translateY(-50%) scale(1);
+  opacity: 1;
+  /* Leichter Überschwung: die Kurve läuft kurz über 1 hinaus und federt
+     zurück. Nur beim Kommen - beim Gehen wäre das ein Zucken. */
+  transition: opacity 260ms var(--ease-standard),
+              transform 380ms cubic-bezier(.2, 1.3, .4, 1);
+}
+/* Kein Griff, keine Ziehgeste - ein Dialog wird nicht weggewischt */
+.sheet.dialog .sheet-grip { display: none; }
+.sheet.dialog .sheet-head { padding-top: 18px; touch-action: auto; }
+
+.menu-list { display: flex; flex-direction: column; gap: 8px; }
+.menu-list button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  justify-content: flex-start;
+  padding: var(--sp-3) var(--sp-4);
+  font-size: var(--text-body);
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--fill);
+  border-radius: var(--shape-l);
+}
+.menu-list button:hover { background: var(--fill-strong); }
+.menu-list .nav-icon { color: var(--accent); }
+.menu-list .nav-icon { display: block; width: 22px; height: 22px; flex: 0 0 auto; }
+
+@media (min-width: 721px) {
+  .sheet {
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    top: 50%;
+    width: min(680px, 92vw);
+    border-radius: var(--shape-xl);
+    border: 1px solid var(--separator);
+    transform: translate(-50%, -48%) scale(.96);
+    opacity: 0;
+    transition: opacity var(--dur-exit) var(--ease-standard),
+                transform var(--dur-exit) var(--ease-standard);
+  }
+  .sheet.open {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+    transition: opacity var(--dur-enter) var(--ease-enter),
+                transform var(--dur-enter) var(--ease-enter);
+  }
+  /* Der Dialog ist schon mittig; hier nur die waagerechte Mitte ergänzen,
+     damit die Regeln oben nicht doppelt gepflegt werden müssen. */
+  .sheet.dialog { left: 50%; right: auto; margin: 0; transform: translate(-50%, -50%) scale(.88); }
+  .sheet.dialog.open { transform: translate(-50%, -50%) scale(1); }
+  /* Am Desktop wird nicht gezogen */
+  .sheet.dragging { transition: none; }
+  .sheet-grip { display: none; }
+}
+
+/* ------------------------------------------------------------------
+   Verlauf unter der schwebenden Leiste
+
+   Ohne ihn schneidet der Inhalt hart an der Leiste ab. Der Verlauf lässt
+   ihn auslaufen und hebt die Leiste vom Rest ab. Er liegt über dem Inhalt,
+   aber unter der Leiste, und nimmt keine Klicks an.
+   ------------------------------------------------------------------ */
+@media (max-width: 1023px) {
+  body::after {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(110px + env(safe-area-inset-bottom, 0px));
+    /* Unter der Leiste (20), über dem Inhalt */
+    z-index: 19;
+    pointer-events: none;
+    background: linear-gradient(to top,
+      var(--bg) 18%,
+      color-mix(in srgb, var(--bg) 70%, transparent) 55%,
+      transparent 100%);
+  }
+  body.logged-out::after { display: none; }
+}
+
+/* ------------------------------------------------------------------
+   Begrüßungskasten auf schmalen Geräten
+
+   Muss hinter der Grundregel für .greeting stehen: gleiche Genauigkeit,
+   also entscheidet die Reihenfolge im Dokument. Weiter oben in der
+   Mobil-Sektion blieb es wirkungslos.
+
+   Mit Kaffee *und* Tee stehen drei Zahlen im Kasten. Der braucht dafür
+   etwas mehr von der Zeile und die Anrede etwas weniger Schrift - sonst
+   bricht "Guten Abend, <Name>" auf drei Zeilen um.
+   ------------------------------------------------------------------ */
+@media (max-width: 720px) {
+  .home-top { grid-template-columns: 1.55fr 1fr; }
+  .greeting { font-size: 19px; }
+  .stat-row.three .value { font-size: 19px; }
+}
+
+@media (max-width: 380px) {
+  .greeting { font-size: 17px; }
+  .stat-row.three { gap: 2px; }
+  .stat-row.three .label { font-size: 10px; }
+}
+
+/* ------------------------------------------------------------------
+   Zeit mit Umschalter, Detailansicht eines Brews
+   ------------------------------------------------------------------ */
+
+/* Eingabe und Umschalter in einer Zeile: die Zahl nimmt, was übrig ist */
+.field-row { display: flex; align-items: center; gap: var(--sp-2); }
+/* width: 0 statt der Eigenbreite eines Eingabefeldes: sonst rechnet das
+   Raster Feld plus Umschalter als Mindestbreite und schiebt die ganze
+   Spalte über den Rand des Sheets hinaus */
+.field-row input { flex: 1; min-width: 0; width: 0; }
+.segments.mini { flex-shrink: 0; }
+.segments.mini button { padding: 6px 9px; font-size: var(--text-footnote); }
+
+/* Einträge, die beim Antippen etwas öffnen */
+.item.tappable { cursor: pointer; transition: background 120ms var(--ease-standard); }
+.item.tappable:hover { background: var(--surface-alt); }
+.item.tappable:active { background: var(--fill); }
+
+.brew-detail > :first-child { margin-top: 0; }
+.detail-badges { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: var(--sp-2) 0 var(--sp-4); }
+
+/* Die Zahlen zum Wiederholen als Kacheln, zwei bis drei je Zeile */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--sp-2);
+}
+.fact {
+  background: var(--fill);
+  border-radius: var(--shape-s);
+  padding: var(--sp-2) var(--sp-3);
+  min-width: 0;
+}
+.fact-label { font-size: var(--text-caption); color: var(--muted); }
+.fact-value {
+  font-size: var(--text-headline);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.fact-hint { font-size: var(--text-caption); color: var(--muted); }
+.brew-detail h3 { margin: var(--sp-4) 0 var(--sp-1); }
+.brew-detail p { margin: 0; }
+.detail-notes { white-space: pre-line; }
+button.block { display: block; width: 100%; margin-top: var(--sp-4); }
+.recipe-steps { list-style: none; padding: 0; margin: 0; }
+.recipe-steps li { display: flex; gap: var(--sp-3); padding: var(--sp-1) 0; }
+.recipe-steps .step-time { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 3.2em; }
+.recipe-steps .step-water { margin-left: auto; color: var(--muted); white-space: nowrap; }
+
+/* ------------------------------------------------------------------
+   Wer Bewegung reduziert haben will, bekommt keine
+
+   Ganz am Ende und mit derselben Genauigkeit wie die Regeln, die es
+   aufhebt - sonst gewinnt die spätere Zustandsregel im Dokument.
+   ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .sheet, .sheet.open,
+  .sheet.dialog, .sheet.dialog.open,
+  .sheet-backdrop, .sheet-backdrop.open,
+  button, button:hover {
+    transition: none;
+  }
+}
+
+/* Beim Öffnen bekommt das Sheet selbst den Fokus, damit Tab dort beginnt.
+   Ein Ring um die ganze Fläche sagt dabei nichts - der nächste Tab zeigt
+   ihn am ersten Bedienelement. */
+.sheet:focus-visible { outline: none; }
+
+/* ------------------------------------------------ Freigabe für KI-Apps */
+/* Eigene Seite unter /oauth/authorize; die CSP verbietet Inline-Stile. */
+.oauth { max-width: 30rem; margin: 3rem auto; padding: 0 1rem; }
+.oauth h2 { margin-top: 0; }
+.oauth ul { padding-left: 1.2rem; }
+.oauth .host { font-family: ui-monospace, monospace; word-break: break-all; }
+.oauth .row { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
+
+/* ==================================================================
+   Erste Schritte, Willkommen, Tour, Neuigkeiten, Hinweis mit Aktion
+   ================================================================== */
+
+.invisible { visibility: hidden; }
+.center { text-align: center; }
+
+/* Textknopf wie in iOS-Kopfzeilen: nur die Akzentfarbe, keine Fläche */
+button.link-button {
+  background: transparent;
+  color: var(--tint-ink);
+  font-weight: 600;
+  padding: var(--sp-2) var(--sp-3);
+  min-height: 44px;
+}
+button.link-button:hover { background: var(--fill); }
+
+/* Fester Fuß eines Sheets: der Hauptknopf bleibt in Daumenreichweite */
+.sheet-foot {
+  flex: 0 0 auto;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--separator);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.sheet-foot button.block { margin-top: 0; }
+.sheet-foot button.primary { min-height: 50px; font-size: var(--text-headline); }
+
+/* --- Willkommen -------------------------------------------------- */
+.sheet.onboarding { max-height: 92vh; }
+.sheet.onboarding .sheet-head { justify-content: space-between; }
+.sheet.onboarding .sheet-head .link-button { margin-left: auto; }
+.dots { display: flex; gap: 6px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--fill-strong); }
+.dot.on { background: var(--accent); }
+
+.welcome-page { padding-bottom: var(--sp-2); }
+.welcome-logos { text-align: center; margin: var(--sp-2) 0 var(--sp-4); }
+.welcome-logo { width: 72px; height: 72px; }
+.welcome-title {
+  text-align: center;
+  font-size: var(--text-title1);
+  font-weight: 700;
+  letter-spacing: var(--track-tight);
+  margin: 0 0 var(--sp-2);
+}
+.welcome-sub { text-align: center; color: var(--muted); margin: 0 auto var(--sp-5); max-width: 30em; }
+.welcome-page .segments { display: flex; width: 100%; }
+.welcome-page .segments button { flex: 1 1 0; }
+.welcome-page .rate-group { margin-top: var(--sp-5); }
+.welcome-check {
+  width: 64px; height: 64px;
+  margin: var(--sp-5) auto var(--sp-4);
+  border-radius: 50%;
+  background: var(--tint-soft);
+  color: var(--tint-ink);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; font-weight: 700;
+}
+
+/* Funktionen als Zeilen mit Symbol - die Form der iOS-Willkommensseiten */
+.feature-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-4); }
+.feature { display: flex; gap: var(--sp-4); align-items: flex-start; }
+.feature-icon {
+  flex: 0 0 auto;
+  width: 44px; height: 44px;
+  border-radius: var(--shape-m);
+  background: var(--tint-soft);
+  color: var(--tint-ink);
+  display: flex; align-items: center; justify-content: center;
+}
+.feature-icon svg { width: 26px; height: 26px; }
+.feature-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.feature-text strong { font-weight: 600; }
+.feature-text span { color: var(--muted); font-size: var(--text-subhead); }
+
+/* --- Was ist neu ------------------------------------------------- */
+.whats-new-version {
+  color: var(--muted);
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin: var(--sp-5) 0 var(--sp-3);
+}
+#whatsNewBody > :first-child { margin-top: 0; }
+.whats-new-link { display: inline-block; margin-top: var(--sp-3); color: var(--tint-ink); font-weight: 600; }
+
+/* --- Erste Schritte auf der Startseite --------------------------- */
+.checklist-head { display: flex; align-items: center; gap: var(--sp-3); }
+.checklist-head h3 { margin: 0; }
+.checklist-head .muted { font-size: var(--text-footnote); }
+.progress { height: 4px; border-radius: 2px; background: var(--fill-strong); margin: var(--sp-3) 0 var(--sp-2); overflow: hidden; }
+.progress-bar { height: 100%; width: 0; background: var(--accent); transition: width 300ms var(--ease-standard); }
+.checklist-items { display: flex; flex-direction: column; }
+button.checklist-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border-radius: var(--shape-s);
+  padding: var(--sp-2) var(--sp-1);
+  min-height: 52px;
+  color: var(--ink);
+  font-weight: 400;
+}
+button.checklist-item + button.checklist-item { border-top: 1px solid var(--separator); border-radius: 0; }
+button.checklist-item:hover:not(:disabled) { background: var(--fill); }
+button.checklist-item:disabled { opacity: 1; cursor: default; }
+.check-mark {
+  flex: 0 0 auto;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--separator);
+  display: flex; align-items: center; justify-content: center;
+}
+.checklist-item.done .check-mark { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.check-mark svg { width: 16px; height: 16px; stroke-width: 2.4; }
+.checklist-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.checklist-text strong { font-weight: 600; }
+.checklist-text span { color: var(--muted); font-size: var(--text-footnote); }
+.checklist-item.done .checklist-text strong { color: var(--muted); text-decoration: line-through; }
+.chevron { color: var(--muted); font-size: 22px; }
+
+/* --- Brew-Formular ----------------------------------------------- */
+.field-row select { flex: 1; min-width: 0; width: 0; }
+.summary-hint { color: var(--muted); font-weight: 400; font-size: var(--text-footnote); }
+.recipe-panel {
+  background: var(--fill);
+  border-radius: var(--shape-s);
+  padding: var(--sp-3);
+  margin-top: var(--sp-2);
+}
+.recipe-panel-facts { margin: 0 0 var(--sp-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+.recipe-panel .detail-notes { margin: var(--sp-2) 0 0; color: var(--muted); font-size: var(--text-footnote); }
+.recipe-steps li { border-radius: var(--shape-xs); transition: background 200ms var(--ease-standard); }
+.recipe-panel .recipe-steps li { padding: var(--sp-1) var(--sp-2); margin: 0 calc(-1 * var(--sp-2)); }
+.recipe-steps li.current { background: var(--tint-soft); color: var(--tint-ink); font-weight: 600; }
+.recipe-steps li.current .step-time, .recipe-steps li.current .step-water { color: var(--tint-ink); }
+
+/* --- Dial-In-Sitzungen ------------------------------------------- */
+.item-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 480px) {
+  #dialSessions .item { flex-wrap: wrap; }
+  #dialSessions .item-actions { width: 100%; }
+  #dialSessions .item-actions button { flex: 1; }
+}
+
+/* --- Hinweis mit Rückgängig -------------------------------------- */
+.toast {
+  position: fixed;
+  z-index: 45;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 20px);
+  opacity: 0;
+  max-width: calc(100% - 32px);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+  border-radius: var(--shape-m);
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: var(--shadow-float);
+  transition: opacity 200ms var(--ease-standard), transform 200ms var(--ease-standard);
+}
+.toast.open { opacity: 1; transform: translate(-50%, 0); }
+.toast button.link-button { color: var(--bg); text-decoration: underline; }
+.toast button.link-button:hover { background: color-mix(in srgb, var(--bg) 15%, transparent); }
+/* Am Handy über der schwebenden Leiste */
+@media (max-width: 720px) {
+  .toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* --- Tour -------------------------------------------------------- */
+.tour { position: fixed; inset: 0; z-index: 40; }
+.tour-spot {
+  position: fixed;
+  border-radius: var(--shape-m);
+  /* Der Schatten ist die Abdunkelung: alles außer dem Loch */
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  transition: all 250ms var(--ease-standard);
+  pointer-events: none;
+}
+/* Ohne sichtbares Ziel: nur abdunkeln, die Blase steht mittig */
+.tour-spot.centered { width: 0 !important; height: 0 !important; left: 50% !important; top: 50% !important; outline: none; }
+.tour-bubble {
+  position: fixed;
+  width: min(340px, calc(100vw - 24px));
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: var(--shape-xl);
+  box-shadow: var(--shadow-float);
+  padding: var(--sp-4);
+  transition: top 250ms var(--ease-standard), left 250ms var(--ease-standard);
+}
+.tour-bubble:focus { outline: none; }
+.tour-bubble h3 { margin: 0 0 var(--sp-1); font-size: var(--text-headline); }
+.tour-bubble p { margin: 0; }
+.tour-step { color: var(--muted); font-size: var(--text-caption); margin-bottom: var(--sp-1) !important; }
+.tour-actions { display: flex; justify-content: space-between; align-items: center; margin-top: var(--sp-3); }
+.tour-actions .link-button { padding-left: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot, .tour-bubble, .toast, .progress-bar, .recipe-steps li { transition: none; }
+}
+
+.login-help { margin: var(--sp-3) 0 0; font-size: var(--text-footnote); }
+
+/* Gesperrte Knöpfe sichtbar gesperrt */
+button:disabled { opacity: .45; cursor: not-allowed; }

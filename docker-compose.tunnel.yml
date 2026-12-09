@@ -1,0 +1,42 @@
+# Zusatz für den Zugriff von außen über einen Cloudflare Tunnel.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d
+#
+# Der Tunnel baut die Verbindung von innen nach außen auf - im Router bleibt
+# alles zu, es braucht keine Portweiterleitung. TLS übernimmt Cloudflare.
+#
+# Der Schutz davor kommt aus Cloudflare Access (Anmeldung per Einmalcode oder
+# Identitätsanbieter). Ohne Access steht der Server offen im Internet und nur
+# der API-Key trennt ihn von der Welt - siehe docs/SECURITY.md.
+
+services:
+  brewlog:
+    environment:
+      # Ohne das erscheinen alle Anfragen mit der Adresse des Tunnel-Containers,
+      # und ein einzelner Angreifer sperrt mit seinen Fehlversuchen alle aus.
+      #
+      BREWLOG_TRUST_PROXY: "1"
+      # Wem diese Header geglaubt werden: nur dem Tunnel. Ist zusätzlich ein
+      # Port offen (etwa 8080 fürs Heimnetz), könnte sonst jeder dort eine
+      # falsche Herkunft behaupten und die Sperre nach Fehlversuchen umgehen.
+      # Erlaubt sind Namen, IPs und Netze, mit Komma getrennt. Liegt der Tunnel
+      # in einem anderen Docker-Netz und kommt über den Host-Port herein, ist
+      # es die Gateway-Adresse des BrewLog-Netzes (etwa 172.19.0.1).
+      BREWLOG_TRUSTED_PROXIES: "cloudflared"
+    networks:
+      - brewlog
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: brewlog-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?CLOUDFLARE_TUNNEL_TOKEN fehlt - siehe docs/SECURITY.md}
+    depends_on:
+      - brewlog
+    networks:
+      - brewlog
+
+networks:
+  brewlog:

@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- viewport-fit=cover: ohne das melden die env(safe-area-inset-*) auf iOS
+     durchgehend 0, und die schwebende Leiste landet über dem Home-Indikator. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BrewLog</title>
+
+<!-- SVG zuerst: skaliert verlustfrei. ICO als Rückfall für ältere Browser. -->
+<link rel="icon" type="image/svg+xml" href="/static/icons/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/icons/icon-32.png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<meta name="theme-color" content="#ece0d1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2b2523" media="(prefers-color-scheme: dark)">
+
+<link rel="stylesheet" href="/static/style.css?v=__ASSET_VERSION__">
+</head>
+<body>
+
+<header>
+  <h1>
+    <img src="/static/icons/favicon.svg" alt="" class="logo logo-light">
+    <img src="/static/icons/favicon-dark.svg" alt="" class="logo logo-dark">
+    BrewLog
+  </h1>
+  <nav>
+    <button data-view="home" class="active" data-i18n-aria="nav.home"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.2 12 4l9 7.2"/><path d="M5.5 9.8V20h13V9.8"/><path d="M9.5 20v-5.5h5V20"/></svg><span class="nav-label" data-i18n="nav.home">Start</span></button>
+    <button data-view="beans" data-i18n-aria="nav.beans"><svg class="nav-icon icon-coffee" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="8.5" ry="6" transform="rotate(-35 12 12)"/><path d="M8 15.5c1.6-1.2 2.2-2.4 2-4-.2-1.6.4-2.8 2-4"/></svg><svg class="nav-icon icon-tea hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20c0-6 3.5-10 9-10.5"/><path d="M20 5c0 6-3.6 9.5-8 9.5-1.6 0-2.8-.4-3.6-1.1C7.2 12 8 8.5 11 6.8 13.4 5.4 17 5.2 20 5z"/></svg><svg class="nav-icon icon-both hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14v10.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5z"/><path d="M4 6.2C4 5.5 4.5 5 5.2 5h13.6c.7 0 1.2.5 1.2 1.2V9H4z"/><path d="M10 13h4"/></svg><span class="nav-label" data-i18n="nav.beans">Bohnen</span></button>
+    <button id="navNewBrew" class="nav-only-mobile" data-i18n-aria="nav.new"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="nav-label" data-i18n="nav.new">Neuer Brew</span></button>
+    <button data-view="dialin" data-i18n-aria="nav.dialin"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4.2-4.6"/><circle cx="12" cy="17" r="1.4"/></svg><span class="nav-label" data-i18n="nav.dialin">Dial-In</span></button>
+    <button id="navMenu" class="nav-only-mobile" data-i18n-aria="nav.menu"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="nav-label" data-i18n="nav.menu">Mehr</span></button>
+    <button data-view="brews" class="nav-in-menu" data-i18n-aria="nav.brews"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h11a3 3 0 0 1 0 6h-1M4 8v6a4 4 0 0 0 4 4h3a4 4 0 0 0 4-4M7 2v3M11 2v3"/></svg><span class="nav-label" data-i18n="nav.brews">Brews</span></button>
+    <button data-view="recipes" class="nav-in-menu" data-i18n-aria="nav.recipes"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span class="nav-label" data-i18n="nav.recipes">Rezepte</span></button>
+    <button data-view="devices" class="nav-in-menu" data-i18n-aria="nav.devices"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M5 9h14M12 9.5v2"/><path d="M9.5 12.5h5v3a2.5 2.5 0 0 1-5 0z"/></svg><span class="nav-label" data-i18n="nav.devices">Geräte</span></button>
+    <button data-view="stats" class="nav-in-menu" data-i18n-aria="nav.stats"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><rect x="6" y="12" width="3" height="6"/><rect x="11" y="7" width="3" height="11"/><rect x="16" y="14" width="3" height="4"/></svg><span class="nav-label" data-i18n="nav.stats">Statistik</span></button>
+    <button data-view="settings" class="nav-in-menu" data-i18n-aria="nav.settings"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h9M17 17h3"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg><span class="nav-label" data-i18n="nav.settings">Einstellungen</span></button>
+  </nav>
+  <span id="status" class="status"></span>
+</header>
+
+<!-- Einrichtung: nur solange es kein Konto gibt -->
+<section id="setup" class="card hidden">
+  <h2 data-i18n="auth.setupTitle">Erstes Konto einrichten</h2>
+  <p class="muted" data-i18n="auth.setupHint"></p>
+  <form id="setupForm">
+    <div class="grid">
+      <label><span data-i18n="auth.username">Benutzername</span>
+        <input id="setupUser" autocomplete="username" required></label>
+      <label><span data-i18n="auth.password">Passwort</span>
+        <input type="password" id="setupPass" autocomplete="new-password" required></label>
+      <label><span data-i18n="auth.passwordRepeat">Wiederholen</span>
+        <input type="password" id="setupPass2" autocomplete="new-password" required></label>
+    </div>
+    <div class="row">
+      <button type="submit" class="primary" data-i18n="auth.createAccount">Konto anlegen</button>
+    </div>
+  </form>
+  <p id="setupError" class="error hidden"></p>
+</section>
+
+<!-- Anmeldung -->
+<section id="login" class="card hidden">
+  <h2 data-i18n="auth.loginTitle">Anmelden</h2>
+  <form id="loginForm">
+    <div class="grid">
+      <label><span data-i18n="auth.username">Benutzername</span>
+        <input id="loginUser" autocomplete="username" required></label>
+      <label><span data-i18n="auth.password">Passwort</span>
+        <input type="password" id="loginPass" autocomplete="current-password" required></label>
+    </div>
+    <div class="row">
+      <button type="submit" class="primary" data-i18n="auth.signIn">Anmelden</button>
+      <button type="button" id="passkeyLoginBtn" class="hidden" data-i18n="passkey.signIn">Mit Passkey anmelden</button>
+    </div>
+  </form>
+  <p id="loginError" class="error hidden"></p>
+  <!-- Kein Mailversand: ein vergessenes Passwort setzt der Verwalter zurück -->
+  <p class="muted login-help" data-i18n="auth.forgotHint"></p>
+</section>
+
+<main class="hidden">
+
+  <!-- ------------------------------- Start ----------------------------- -->
+  <section id="view-home" class="view">
+    <!-- Hauptbereich: Begrüßung, der Weg in einen Brew, der Vorschlag -->
+    <div class="home-main">
+      <!-- Erste Schritte: hakt sich von selbst ab, sobald etwas angelegt ist.
+           Verschwindet, wenn alles erledigt ist oder der Nutzer sie ausblendet. -->
+      <div class="card checklist hidden" id="homeChecklist">
+        <div class="checklist-head">
+          <h3 data-i18n="start.title">Erste Schritte</h3>
+          <span class="muted" id="checklistProgress"></span>
+          <button type="button" class="sheet-close" id="checklistHide" data-i18n-aria="start.hide" aria-label="Ausblenden">×</button>
+        </div>
+        <div class="progress"><div class="progress-bar" id="checklistBar"></div></div>
+        <div id="checklistItems" class="checklist-items"></div>
+      </div>
+      <div class="home-top">
+      <div class="card greeting-card">
+        <h2 id="homeGreeting" class="greeting"></h2>
+        <!-- Inhalt kommt aus loadHome(): zwei Zahlen, bei Kaffee und Tee drei -->
+        <div class="stat-row" id="homeStats"></div>
+      </div>
+
+      <div class="home-actions">
+        <button id="homeStartBrew" class="primary" data-i18n="home.startBrew">Brew starten</button>
+        <button id="homeDialinBtn" data-i18n="nav.dialin">Dial-In</button>
+      </div>
+    </div>
+
+      <div class="card bean-card">
+        <h3 data-i18n="home.recommended">Bohne des Tages</h3>
+        <div id="homeRecommended"></div>
+      </div>
+
+      <div class="card" id="homeDialinCard">
+        <h3 data-i18n="home.continueDialin">Dial-In fortsetzen</h3>
+        <div id="homeDialin"></div>
+      </div>
+
+    </div>
+
+    <!-- Nebenbereich: was dazugehört, aber nicht der Anlass des Besuchs ist -->
+    <div class="home-side">
+      <div class="home-block">
+        <h3 class="section-heading" data-i18n="home.lastBrewTitle">Letzter Brew</h3>
+        <div id="homeLastBrew"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------- Brews ------------------------------ -->
+  <section id="view-brews" class="view hidden">
+    <div class="toolbar">
+      <h2 data-i18n="brews.title">Brews</h2>
+      <button id="newBrewBtn" class="primary" data-i18n="brews.new">Neuer Brew</button>
+    </div>
+
+
+    <div id="brewList" class="list"></div>
+  </section>
+
+  <!-- ------------------------------ Bohnen ------------------------------ -->
+  <section id="view-beans" class="view hidden">
+    <div class="toolbar">
+      <h2 data-i18n="beans.title">Bohnen</h2>
+      <button id="newBeanBtn" class="primary" data-i18n="beans.new">Neue Bohne</button>
+    </div>
+
+    <!-- beanForm liegt als Dialog am Dateiende -->
+
+    <div id="beanDetail" class="card hidden"></div>
+    <div id="beanList" class="list"></div>
+  </section>
+
+  <!-- ------------------------------ Dial-In ----------------------------- -->
+  <section id="view-dialin" class="view hidden">
+    <div class="toolbar"><h2 data-i18n="dialin.title">Dial-In</h2></div>
+    <p class="muted" data-i18n="dialin.intro"></p>
+
+    <div class="card">
+      <h3 data-i18n="dialin.startTitle">Neue Sitzung starten</h3>
+      <div id="dialStartForm">
+        <div class="grid">
+          <label><span data-i18n="brews.bean">Bohne</span><select id="dialBean"></select></label>
+          <label><span data-i18n="brews.device">Gerät</span><select id="dialDevice"></select></label>
+        </div>
+        <div class="row">
+          <button id="dialStartBtn" class="primary" data-i18n="dialin.show">Empfehlung anzeigen</button>
+        </div>
+      </div>
+      <p id="dialCoffeeOnly" class="muted hidden" data-i18n="dialin.coffeeOnly"></p>
+      <div id="dialResult"></div>
+    </div>
+
+    <div id="dialSessions" class="list"></div>
+  </section>
+
+  <!-- ------------------------------ Rezepte ----------------------------- -->
+  <section id="view-recipes" class="view hidden">
+    <div class="toolbar">
+      <h2 data-i18n="recipes.title">Rezepte</h2>
+      <button id="newRecipeBtn" class="primary" data-i18n="recipes.new">Neues Rezept</button>
+    </div>
+
+    <!-- recipeForm liegt als Dialog am Dateiende -->
+
+    <div id="recipeList" class="list"></div>
+  </section>
+
+  <!-- ------------------------------- Geräte ----------------------------- -->
+  <section id="view-devices" class="view hidden">
+    <div class="toolbar">
+      <h2 data-i18n="devices.title">Geräte</h2>
+      <button id="newDeviceBtn" class="primary" data-i18n="devices.new">Neues Gerät</button>
+    </div>
+
+    <!-- deviceForm liegt als Dialog am Dateiende -->
+
+    <div id="deviceList" class="list"></div>
+  </section>
+
+  <!-- ----------------------------- Statistik ---------------------------- -->
+  <section id="view-stats" class="view hidden">
+    <div class="toolbar"><h2 data-i18n="stats.title">Statistik</h2></div>
+    <div id="statTiles" class="tiles"></div>
+    <div class="card">
+      <h3 data-i18n="stats.byDevice">Geräte-Nutzung</h3>
+      <div id="statDevices"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="stats.byBean">Bohnen-Nutzung</h3>
+      <div id="statBeans"></div>
+    </div>
+    <div class="card hidden" id="statTeaCard">
+      <h3 data-i18n="stats.byTea">Tee-Nutzung</h3>
+      <div id="statTeas"></div>
+    </div>
+    <div class="card wide-card hidden" id="statPressureCard">
+      <h3 data-i18n="stats.pressure">Druck nach Bohne</h3>
+      <div id="statPressure"></div>
+    </div>
+    <div class="card hidden" id="statMilkCard">
+      <h3 data-i18n="stats.milk">Pur oder mit Milch</h3>
+      <div id="statMilk"></div>
+    </div>
+    <div class="card wide-card" id="statFlavorCard">
+      <h3 data-i18n="stats.flavors">Aromen nach Bohne</h3>
+      <div id="statFlavors"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="stats.ratingTrend">Bewertungsverlauf</h3>
+      <svg id="ratingChart" viewBox="0 0 640 285" role="img"></svg>
+      <p id="ratingChartHint" class="chart-hint"></p>
+    </div>
+  </section>
+
+  <!-- ---------------------------- Einstellungen ------------------------- -->
+  <section id="view-settings" class="view hidden">
+    <div class="toolbar"><h2 data-i18n="settings.title">Einstellungen</h2></div>
+
+    <div class="card">
+      <h3 data-i18n="settings.appearance">Darstellung</h3>
+      <div class="grid">
+        <label><span data-i18n="settings.theme">Erscheinungsbild</span>
+          <select id="themeSelect">
+            <option value="auto" data-i18n="settings.themeAuto"></option>
+            <option value="light" data-i18n="settings.themeLight"></option>
+            <option value="dark" data-i18n="settings.themeDark"></option>
+          </select>
+        </label>
+        <label><span data-i18n="settings.language">Sprache</span>
+          <select id="langSelect">
+            <option value="auto" data-i18n="settings.languageAuto"></option>
+            <option value="de">Deutsch</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <label><span data-i18n="settings.inventory">Inventar</span>
+          <select id="inventorySelect">
+            <option value="auto" data-i18n="settings.inventoryAuto"></option>
+            <option value="coffee" data-i18n="settings.inventoryCoffee"></option>
+            <option value="tea" data-i18n="settings.inventoryTea"></option>
+            <option value="both" data-i18n="settings.inventoryBoth"></option>
+          </select>
+        </label>
+      </div>
+      <p class="muted" data-i18n="settings.themeHint"></p>
+      <p class="muted" data-i18n="settings.languageHint"></p>
+    </div>
+
+    <div class="card">
+      <h3 data-i18n="settings.brewing">Brühen</h3>
+      <div class="grid">
+        <label><span data-i18n="settings.timing">Zeitmessung beim Espresso</span>
+          <select id="timingSelect">
+            <option value="pump" data-i18n="settings.timingPump"></option>
+            <option value="drops" data-i18n="settings.timingDrops"></option>
+          </select>
+        </label>
+        <label id="firstDropWrap" class="hidden"><span data-i18n="settings.firstDrop">Erste Tropfen nach ca. (s)</span>
+          <input type="number" id="firstDropInput" min="1" max="20" step="1" value="8">
+        </label>
+      </div>
+      <p class="muted" data-i18n="settings.timingHint"></p>
+    </div>
+
+    <div class="card">
+      <h3 data-i18n="settings.backup">Datensicherung</h3>
+      <p class="muted" data-i18n="settings.backupHint"></p>
+      <div class="row">
+        <button id="exportBtn" class="primary" data-i18n="settings.export">Backup herunterladen</button>
+        <label class="filebtn">
+          <span data-i18n="settings.import">Backup einspielen</span>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+        </label>
+      </div>
+      <p class="error" data-i18n="settings.importWarning"></p>
+    </div>
+
+    <div class="card">
+      <h3 data-i18n="auth.account">Konto</h3>
+      <p class="muted" id="accountWho"></p>
+      <!-- Für "Passwort vergessen". Ändern nur mit dem aktuellen Passwort. -->
+      <p class="rate-group" data-i18n="auth.changePassword">Passwort ändern</p>
+      <form id="passwordForm">
+        <div class="grid">
+          <label><span data-i18n="auth.currentPassword">Aktuelles Passwort</span>
+            <input type="password" id="pwCurrent" autocomplete="current-password"></label>
+          <label><span data-i18n="auth.newPassword">Neues Passwort</span>
+            <input type="password" id="pwNew" autocomplete="new-password"></label>
+        </div>
+        <div class="row">
+          <button type="submit" data-i18n="auth.changePassword">Passwort ändern</button>
+          <button type="button" id="logoutBtn" data-i18n="auth.logout">Abmelden</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3 data-i18n="passkey.title">Passkeys</h3>
+      <p class="muted" data-i18n="passkey.hint"></p>
+      <p class="muted hidden" id="passkeyUnavailable" data-i18n="passkey.unavailable"></p>
+      <div class="row" id="passkeyControls">
+        <input id="passkeyName" data-i18n-placeholder="passkey.name">
+        <button id="addPasskeyBtn" data-i18n="passkey.add">Passkey hinzufügen</button>
+      </div>
+      <div id="passkeyList" class="list"></div>
+    </div>
+
+    <div class="card">
+      <h3 data-i18n="auth.devices">Geräte und Zugriffe</h3>
+      <p class="muted" data-i18n="auth.devicesHint"></p>
+      <div class="row">
+        <input id="deviceTokenName" data-i18n-placeholder="auth.deviceName">
+        <button id="newTokenBtn" data-i18n="auth.newDevice">Token erzeugen</button>
+      </div>
+      <!-- Vorausgewählt: das meiste, wofür man ein Token weitergibt, liest nur.
+           Volles Recht braucht im Grunde nur die App, die synchronisiert. -->
+      <label class="check"><input type="checkbox" id="tokenReadOnly" checked>
+        <span data-i18n="auth.readOnly">Nur lesen</span></label>
+      <p class="muted" data-i18n="auth.readOnlyHint"></p>
+      <p id="tokenReveal" class="token-reveal hidden"></p>
+      <div id="tokenList" class="list"></div>
+    </div>
+
+    <!-- Verbindungen per OAuth, etwa Claude oder ChatGPT. Entstehen nicht
+         hier, sondern beim "Erlauben" auf /oauth/authorize. -->
+    <div class="card">
+      <h3 data-i18n="ai.title">Verbundene KI-Apps</h3>
+      <p class="muted" data-i18n="ai.hint"></p>
+      <p class="token-reveal" id="mcpUrl"></p>
+      <div id="aiList" class="list"></div>
+    </div>
+
+    <div class="card hidden" id="usersCard">
+      <h3 data-i18n="auth.users">Konten</h3>
+      <p class="muted" data-i18n="auth.usersHint"></p>
+      <div class="grid">
+        <label><span data-i18n="auth.username">Benutzername</span><input id="newUserName"></label>
+        <label><span data-i18n="auth.password">Passwort</span>
+          <input type="password" id="newUserPass" autocomplete="new-password"></label>
+      </div>
+      <div class="row">
+        <button id="newUserBtn" data-i18n="auth.newUser">Konto anlegen</button>
+      </div>
+      <!-- Einmal-Passwort nach dem Zurücksetzen, nur bis zum Neuladen sichtbar -->
+      <p id="userPasswordReveal" class="token-reveal hidden" role="status"></p>
+      <div id="userList" class="list"></div>
+    </div>
+
+    <div class="card">
+      <h3 data-i18n="help.title">Hilfe und Neuigkeiten</h3>
+      <p class="muted"><span data-i18n="settings.aboutText"></span> <span id="appVersion"></span></p>
+      <div class="row">
+        <button type="button" id="helpWhatsNew" data-i18n="help.whatsNew">Was ist neu</button>
+        <button type="button" id="helpTour" data-i18n="help.tour">Tour starten</button>
+        <button type="button" id="helpWelcome" data-i18n="help.welcome">Einführung ansehen</button>
+        <button type="button" id="helpChecklist" class="hidden" data-i18n="help.checklist">Erste Schritte zeigen</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+
+<!-- Von unten einfahrende Flächen. Ein Formular, das den Inhalt darunter
+     stehen lässt, wirkt wie ein Schritt zur Seite statt wie ein Sprung. -->
+<div id="sheetBackdrop" class="sheet-backdrop hidden"></div>
+
+<section id="brewSheet" class="sheet hidden" role="dialog" aria-modal="true"
+         aria-labelledby="brewSheetTitle">
+  <div class="sheet-grip"></div>
+  <!-- Abbrechen links, Sichern rechts: wie in iOS-Sheets. Sichern stand
+       vorher unter allen Feldern, am kleinen iPhone drei Bildschirme tief. -->
+  <div class="sheet-head sheet-head-actions">
+    <button type="button" class="sheet-action" id="brewCancel" data-i18n="common.cancel">Abbrechen</button>
+    <h2 id="brewSheetTitle">Neuer Brew</h2>
+    <button type="submit" form="brewForm" class="sheet-action primary" data-i18n="common.save">Speichern</button>
+  </div>
+  <div class="sheet-body">
+    <form id="brewForm" class="sheet-form">
+      <input type="hidden" id="brewUuid">
+
+      <!-- Der Modus zuerst: ob ein Brew zu einer Dial-In-Sitzung gehört,
+           entscheidet man vor dem Shot, nicht nach der Bewertung. -->
+      <div class="mode-row">
+        <label class="switch">
+          <input type="checkbox" role="switch" id="brewIsDialIn">
+          <span data-i18n="brews.isDialIn">Teil einer Dial-In-Sitzung</span>
+        </label>
+        <label id="brewRoundWrap" class="round-field hidden"><span data-i18n="brews.round">Runde</span><input type="number" step="1" min="1" inputmode="numeric" id="brewRound" value="1"></label>
+      </div>
+
+      <div class="grid">
+        <label><span data-i18n="brews.bean">Bohne</span><select id="brewBean"></select></label>
+        <label><span data-i18n="brews.device">Gerät</span><select id="brewDevice"></select></label>
+        <label><span data-i18n="brews.recipe">Rezept</span>
+          <span class="field-row">
+            <select id="brewRecipe"></select>
+            <button type="button" id="brewRecipeToggle" class="small hidden" aria-expanded="false"
+                    aria-controls="brewRecipePanel" data-i18n="brews.showRecipe">Ansehen</button>
+          </span>
+        </label>
+        <label><span data-i18n="brews.dose">Dosis (g)</span><input type="number" step="0.1" id="brewDose" value="18"></label>
+        <label><span data-i18n="brews.yield">Ausbeute (g)</span><input type="number" step="0.1" id="brewYield" value="36"></label>
+        <!-- Ab wann die Uhr lief, steht direkt neben der Zahl: mit dem
+             Flow-Control-Kit misst man nicht mehr jeden Shot gleich. -->
+        <label><span data-i18n="brews.time">Zeit</span>
+          <span class="field-row">
+            <input type="number" step="1" id="brewTime" value="28">
+            <span class="segments mini" id="brewTimedFromToggle" data-for="brewTimedFrom" data-required
+                  role="group" data-i18n-aria="brews.timedFrom">
+              <button type="button" data-value="PUMP" data-i18n="brews.fromPump">Pumpe</button>
+              <button type="button" data-value="FIRST_DROP" data-i18n="brews.fromDrops">Tropfen</button>
+            </span>
+          </span>
+          <input type="hidden" id="brewTimedFrom" value="">
+        </label>
+        <label><span data-i18n="brews.temp">Temperatur</span><input type="number" step="0.5" id="brewTemp" value="93"></label>
+        <label><span data-i18n="brews.grind">Mahlgrad</span><input id="brewGrind" data-i18n-placeholder="brews.grindPlaceholder"><small id="brewGrindHint" class="field-hint hidden" data-i18n="brews.grindMissing"></small></label>
+        <!-- Druck gehört beim Siebträger zu jedem Shot (Flow-Control) und
+             steht deshalb oben, nicht mehr im zugeklappten Teil. -->
+        <label id="brewPressureWrap"><span data-i18n="brews.pressure">Druck (bar)</span><input type="number" step="0.1" min="0" max="20" inputmode="decimal" id="brewPressure" data-i18n-placeholder="brews.tdsOptional"></label>
+      </div>
+
+      <p class="muted" id="brewRatio"></p>
+
+      <!-- Das gewählte Rezept zum Nachlesen, während man brüht. Läuft der
+           Timer, ist der aktuelle Schritt hervorgehoben. -->
+      <div id="brewRecipePanel" class="recipe-panel hidden" aria-live="polite"></div>
+
+      <!-- Selten gebraucht, deshalb zugeklappt: das Datum stimmt fast immer,
+           TDS misst kaum jemand. -->
+      <details class="describe" id="brewMore">
+        <summary><span data-i18n="brews.moreTitle">Weitere Angaben</span>
+          <span class="summary-hint" data-i18n="brews.moreHint">Datum, TDS</span></summary>
+        <div class="grid">
+          <label><span data-i18n="brews.date">Datum</span><input type="datetime-local" id="brewDate"></label>
+          <label><span data-i18n="brews.tds">TDS (%)</span><input type="number" step="0.01" id="brewTds" data-i18n-placeholder="brews.tdsOptional"></label>
+        </div>
+      </details>
+
+      <div class="timer">
+        <div class="timer-display" id="timerDisplay">0:00</div>
+        <div class="timer-buttons">
+          <button type="button" id="timerStart" class="primary">Start</button>
+          <button type="button" id="timerReset" data-i18n="timer.reset">Zurücksetzen</button>
+        </div>
+        <p class="muted" data-i18n="timer.hint"></p>
+      </div>
+
+      <h3 data-i18n="brews.rating">Bewertung</h3>
+
+      <!-- Tippbare Skalen statt Auswahllisten. Den Wert trägt jeweils ein
+           verstecktes Feld darunter - so lesen und setzen Speichern,
+           Bearbeiten und Zurücksetzen ihn wie bisher. -->
+      <div class="rate-row">
+        <span class="rate-label" data-i18n="brews.stars">Sterne</span>
+        <div class="scale" data-for="brewRating" data-min="1" data-max="5" data-kind="star"
+             role="group" data-i18n-aria="brews.stars"></div>
+        <input type="hidden" id="brewRating" value="3">
+      </div>
+
+      <p class="rate-group" data-i18n="brews.forDialin">Für den Dial-In</p>
+      <div class="rate-row">
+        <span class="rate-label" data-i18n="brews.tooSour">zu sauer</span>
+        <div class="scale" data-for="brewSourness" data-min="1" data-max="2" data-clear="0"
+             role="group" data-i18n-aria="brews.tooSour"></div>
+        <span class="rate-value" data-value-of="brewSourness"></span>
+        <input type="hidden" id="brewSourness" value="0">
+      </div>
+      <div class="rate-row">
+        <span class="rate-label" data-i18n="brews.tooBitter">zu bitter</span>
+        <div class="scale" data-for="brewBitterness" data-min="1" data-max="2" data-clear="0"
+             role="group" data-i18n-aria="brews.tooBitter"></div>
+        <span class="rate-value" data-value-of="brewBitterness"></span>
+        <input type="hidden" id="brewBitterness" value="0">
+      </div>
+      <div class="rate-row">
+        <span class="rate-label" data-i18n="brews.strength">Stärke</span>
+        <div class="segments" data-for="brewStrength" role="group" data-i18n-aria="brews.strength">
+          <button type="button" data-value="-1" data-i18n="taste.watery">wässrig</button>
+          <button type="button" data-value="0" data-i18n="taste.fits">passt</button>
+          <button type="button" data-value="1" data-i18n="taste.bold">kräftig</button>
+        </div>
+        <input type="hidden" id="brewStrength" value="">
+      </div>
+      <p class="rate-help" data-i18n="brews.strengthHelp"></p>
+
+      <!-- Freiwillig und zugeklappt: morgens bleibt der schnelle Weg schnell -->
+      <details class="describe" id="brewDescribe">
+        <summary data-i18n="brews.describe">Geschmack beschreiben</summary>
+        <div class="rate-row">
+          <span class="rate-label" data-i18n="brews.acidity">Säure</span>
+          <div class="scale" data-for="brewAcidity" data-min="1" data-max="5" data-clear=""
+               role="group" data-i18n-aria="brews.acidity"></div>
+          <input type="hidden" id="brewAcidity" value="">
+        </div>
+        <p class="rate-help" data-i18n="brews.acidityHelp"></p>
+        <div class="rate-row">
+          <span class="rate-label" data-i18n="brews.sweetness">Süße</span>
+          <div class="scale" data-for="brewSweetness" data-min="1" data-max="5" data-clear=""
+               role="group" data-i18n-aria="brews.sweetness"></div>
+          <input type="hidden" id="brewSweetness" value="">
+        </div>
+        <p class="rate-help" data-i18n="brews.sweetnessHelp"></p>
+        <p class="rate-group" data-i18n="brews.flavors">Aromen</p>
+        <div class="chips" id="brewFlavorChips" role="group" data-i18n-aria="brews.flavors"></div>
+        <input type="hidden" id="brewFlavorNotes" value="">
+      </details>
+
+      <div class="grid">
+        <label class="wide"><span data-i18n="brews.notes">Notizen</span><textarea id="brewNotes" rows="2"></textarea></label>
+        <label class="check"><input type="checkbox" id="brewWithMilk"> <span data-i18n="brews.withMilk"></span></label>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Erst ansehen, dann ändern: ein Antippen in der Liste zeigt den Brew,
+     Bearbeiten und Löschen stehen darunter. -->
+<section id="brewDetailSheet" class="sheet hidden" role="dialog" aria-modal="true"
+         aria-labelledby="brewDetailTitle">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <h2 id="brewDetailTitle"></h2>
+    <button type="button" class="sheet-close" data-i18n-aria="common.close" id="brewDetailClose" aria-label="Schließen">×</button>
+  </div>
+  <div class="sheet-body">
+    <div id="brewDetailBody" class="brew-detail"></div>
+    <div class="row">
+      <button type="button" class="primary" id="brewDetailEdit" data-i18n="common.edit">Bearbeiten</button>
+      <button type="button" class="danger" id="brewDetailDelete" data-i18n="common.delete">Löschen</button>
+    </div>
+  </div>
+</section>
+
+<!-- Antippen eines Rezepts: erst die Übersicht, dann die Aktionen.
+     "Damit brühen" steht vorn - das ist, wofür man ein Rezept öffnet. -->
+<section id="recipeDetailSheet" class="sheet hidden" role="dialog" aria-modal="true"
+         aria-labelledby="recipeDetailTitle">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <h2 id="recipeDetailTitle"></h2>
+    <button type="button" class="sheet-close" data-i18n-aria="common.close" id="recipeDetailClose" aria-label="Schließen">×</button>
+  </div>
+  <div class="sheet-body">
+    <div id="recipeDetailBody" class="brew-detail"></div>
+    <button type="button" class="primary block" id="recipeDetailBrew" data-i18n="recipes.brewThis">Damit brühen</button>
+    <div class="row">
+      <button type="button" id="recipeDetailEdit" data-i18n="common.edit">Bearbeiten</button>
+      <button type="button" class="danger" id="recipeDetailDelete" data-i18n="common.delete">Löschen</button>
+    </div>
+  </div>
+</section>
+
+<section id="beanFormDialog" class="sheet dialog hidden" role="dialog" aria-modal="true"
+         aria-labelledby="beanDialogTitle">
+  <div class="sheet-head">
+    <h2 id="beanDialogTitle">Neue Bohne</h2>
+    <button type="button" class="sheet-close" data-i18n-aria="common.close" id="beanDialogClose" aria-label="Schließen">×</button>
+  </div>
+  <div class="sheet-body">
+<form id="beanForm" class="sheet-form">
+      <input type="hidden" id="beanUuid">
+      <div class="grid">
+        <label><span data-i18n="beans.name">Name*</span><input id="beanName" required></label>
+        <label><span data-i18n="beans.kind">Art</span>
+          <select id="beanKind">
+            <option value="COFFEE" data-i18n="kind.COFFEE"></option>
+            <option value="TEA" data-i18n="kind.TEA"></option>
+          </select>
+        </label>
+        <label id="beanTeaTypeWrap" class="hidden"><span data-i18n="beans.teaType">Teesorte</span>
+          <select id="beanTeaType">
+            <option value="GREEN" data-i18n="tea.GREEN"></option>
+            <option value="WHITE" data-i18n="tea.WHITE"></option>
+            <option value="YELLOW" data-i18n="tea.YELLOW"></option>
+            <option value="OOLONG" data-i18n="tea.OOLONG"></option>
+            <option value="BLACK" data-i18n="tea.BLACK"></option>
+            <option value="PUERH" data-i18n="tea.PUERH"></option>
+            <option value="HERBAL" data-i18n="tea.HERBAL"></option>
+          </select>
+        </label>
+        <label><span id="beanRoasterLabel" data-i18n="beans.roaster">Rösterei</span><input id="beanRoaster"></label>
+        <label class="wide"><span data-i18n="beans.origin">Herkunft</span><input id="beanOrigin"></label>
+        <label><span data-i18n="beans.variety">Sorte</span><input id="beanVariety"></label>
+        <label id="beanProcessWrap"><span data-i18n="beans.process">Aufbereitung</span>
+          <select id="beanProcess">
+            <option value="WASHED" data-i18n="process.WASHED"></option>
+            <option value="NATURAL" data-i18n="process.NATURAL"></option>
+            <option value="HONEY" data-i18n="process.HONEY"></option>
+            <option value="ANAEROBIC" data-i18n="process.ANAEROBIC"></option>
+            <option value="OTHER" data-i18n="process.OTHER"></option>
+          </select>
+        </label>
+        <label id="beanRoastLevelWrap"><span data-i18n="beans.roastLevel">Röstgrad</span>
+          <select id="beanRoastLevel">
+            <option value="LIGHT" data-i18n="roast.LIGHT"></option>
+            <option value="MEDIUM_LIGHT" data-i18n="roast.MEDIUM_LIGHT"></option>
+            <option value="MEDIUM" selected data-i18n="roast.MEDIUM"></option>
+            <option value="MEDIUM_DARK" data-i18n="roast.MEDIUM_DARK"></option>
+            <option value="DARK" data-i18n="roast.DARK"></option>
+          </select>
+        </label>
+        <label><span id="beanRoastDateLabel" data-i18n="beans.roastDate">Röstdatum</span><input type="date" id="beanRoastDate"></label>
+        <label><span data-i18n="beans.weight">Gesamt (g)</span><input type="number" step="1" id="beanWeight" value="250"></label>
+        <label><span data-i18n="beans.remaining">Verbleibend (g)</span><input type="number" step="1" id="beanRemaining" value="250"></label>
+        <label><span data-i18n="beans.price">Preis</span><input type="number" step="0.01" id="beanPrice"></label>
+        <label class="wide"><span data-i18n="beans.notes">Notizen</span><textarea id="beanNotes" rows="2"></textarea></label>
+        <label class="check"><input type="checkbox" id="beanArchived"> <span data-i18n="beans.archived"></span></label>
+      </div>
+      <div class="row">
+        <button type="submit" class="primary" data-i18n="common.save">Speichern</button>
+        <button type="button" id="beanCancel" data-i18n="common.cancel">Abbrechen</button>
+        <span class="muted" data-i18n="beans.hint"></span>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section id="recipeFormDialog" class="sheet dialog hidden" role="dialog" aria-modal="true"
+         aria-labelledby="recipeDialogTitle">
+  <div class="sheet-head">
+    <h2 id="recipeDialogTitle">Neues Rezept</h2>
+    <button type="button" class="sheet-close" data-i18n-aria="common.close" id="recipeDialogClose" aria-label="Schließen">×</button>
+  </div>
+  <div class="sheet-body">
+<form id="recipeForm" class="sheet-form">
+      <input type="hidden" id="recipeUuid">
+      <div class="grid">
+        <label><span data-i18n="recipes.name">Name*</span><input id="recipeName" required></label>
+        <label><span data-i18n="recipes.device">Gerät</span><select id="recipeDevice"></select></label>
+        <label><span data-i18n="recipes.dose">Dosis (g)</span><input type="number" step="0.1" id="recipeDose" value="15"></label>
+        <label><span data-i18n="recipes.yield">Zielausbeute (g)</span><input type="number" step="1" id="recipeYield" value="250"></label>
+        <label><span data-i18n="recipes.temp">Temperatur</span><input type="number" step="1" id="recipeTemp" value="94"></label>
+        <label><span data-i18n="recipes.grind">Mahlgrad</span><input id="recipeGrind" data-i18n-placeholder="brews.grindPlaceholder"></label>
+        <label><span data-i18n="brews.pressure">Druck (bar)</span><input type="number" step="0.1" min="0" max="20" inputmode="decimal" id="recipePressure" data-i18n-placeholder="brews.tdsOptional"></label>
+        <label class="wide"><span data-i18n="recipes.notes">Notizen</span><textarea id="recipeNotes" rows="2"></textarea></label>
+        <label class="check"><input type="checkbox" id="recipeFavorite"> <span data-i18n="recipes.favorite"></span></label>
+        <label class="check"><input type="checkbox" id="recipeMilkDrink"> <span data-i18n="recipes.milkDrink"></span></label>
+      </div>
+
+      <h3 data-i18n="recipes.steps">Ablauf</h3>
+      <div id="stepList"></div>
+      <button type="button" id="addStepBtn" data-i18n="recipes.addStep">Schritt hinzufügen</button>
+
+      <div class="row">
+        <button type="submit" class="primary" data-i18n="common.save">Speichern</button>
+        <button type="button" id="recipeCancel" data-i18n="common.cancel">Abbrechen</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section id="deviceFormDialog" class="sheet dialog hidden" role="dialog" aria-modal="true"
+         aria-labelledby="deviceDialogTitle">
+  <div class="sheet-head">
+    <h2 id="deviceDialogTitle">Neues Gerät</h2>
+    <button type="button" class="sheet-close" data-i18n-aria="common.close" id="deviceDialogClose" aria-label="Schließen">×</button>
+  </div>
+  <div class="sheet-body">
+<form id="deviceForm" class="sheet-form">
+      <input type="hidden" id="deviceUuid">
+      <div class="grid">
+        <label><span data-i18n="devices.name">Name*</span><input id="deviceName" required></label>
+        <label><span data-i18n="beans.kind">Art</span>
+          <select id="deviceKind">
+            <option value="COFFEE" data-i18n="kind.COFFEE"></option>
+            <option value="TEA" data-i18n="kind.TEA"></option>
+          </select>
+        </label>
+        <label><span data-i18n="devices.category">Kategorie</span>
+          <select id="deviceCategory">
+            <option value="ESPRESSO" data-i18n="category.ESPRESSO"></option>
+            <option value="POUR_OVER" data-i18n="category.POUR_OVER"></option>
+            <option value="IMMERSION" data-i18n="category.IMMERSION"></option>
+            <option value="MOKA_POT" data-i18n="category.MOKA_POT"></option>
+            <option value="COLD_BREW" data-i18n="category.COLD_BREW"></option>
+            <option value="GAIWAN" data-i18n="category.GAIWAN"></option>
+            <option value="TEAPOT" data-i18n="category.TEAPOT"></option>
+            <option value="KYUSU" data-i18n="category.KYUSU"></option>
+            <option value="OTHER" selected data-i18n="category.OTHER"></option>
+          </select>
+        </label>
+        <label><span data-i18n="devices.ratio">Standard-Ratio</span><input type="number" step="0.1" id="deviceRatio" value="16"></label>
+      </div>
+      <div class="row">
+        <button type="submit" class="primary" data-i18n="common.save">Speichern</button>
+        <button type="button" id="deviceCancel" data-i18n="common.cancel">Abbrechen</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Willkommen beim ersten Anmelden. Drei Seiten, jede überspringbar;
+     übersprungen kommt es nicht wieder, ist aber unter Einstellungen →
+     Hilfe jederzeit erreichbar. -->
+<section id="welcomeSheet" class="sheet onboarding hidden" role="dialog" aria-modal="true"
+         aria-labelledby="welcomeTitle">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <span class="dots" id="welcomeDots" aria-hidden="true"></span>
+    <button type="button" class="link-button" id="welcomeSkip" data-i18n="welcome.skip">Überspringen</button>
+  </div>
+  <div class="sheet-body">
+    <!-- Seite 1: worum es geht -->
+    <div class="welcome-page" data-page="0">
+      <div class="welcome-logos">
+        <img src="/static/icons/favicon.svg" alt="" class="welcome-logo logo-light">
+        <img src="/static/icons/favicon-dark.svg" alt="" class="welcome-logo logo-dark">
+      </div>
+      <h2 id="welcomeTitle" class="welcome-title" data-i18n="welcome.title">Willkommen bei BrewLog</h2>
+      <p class="welcome-sub" data-i18n="welcome.subtitle"></p>
+      <ul class="feature-list" id="welcomeFeatures"></ul>
+    </div>
+    <!-- Seite 2: einrichten, was man sonst einzeln anlegen müsste -->
+    <div class="welcome-page hidden" data-page="1">
+      <h2 class="welcome-title" data-i18n="welcome.setupTitle">Was brühst du?</h2>
+      <p class="welcome-sub" data-i18n="welcome.setupSub"></p>
+      <div class="segments" id="welcomeKind" role="group" data-i18n-aria="welcome.kind">
+        <button type="button" data-value="coffee" data-i18n="settings.inventoryCoffee"></button>
+        <button type="button" data-value="tea" data-i18n="settings.inventoryTea"></button>
+        <button type="button" data-value="both" data-i18n="settings.inventoryBoth"></button>
+      </div>
+      <p class="rate-help" data-i18n="welcome.kindHint"></p>
+      <div id="welcomeSetupRest" class="hidden">
+      <div id="welcomeDevicesWrap">
+        <p class="rate-group" data-i18n="welcome.devices">Deine Geräte</p>
+        <div class="chips" id="welcomeDevices" role="group" data-i18n-aria="welcome.devices"></div>
+        <p class="rate-help" data-i18n="welcome.devicesHint"></p>
+      </div>
+      <div id="welcomeRecipesWrap">
+        <p class="rate-group" data-i18n="welcome.recipes">Rezepte zum Start</p>
+        <div class="chips" id="welcomeRecipes" role="group" data-i18n-aria="welcome.recipes"></div>
+        <p class="rate-help" data-i18n="welcome.recipesHint"></p>
+      </div>
+      <div id="welcomeTimingWrap" class="hidden">
+        <p class="rate-group" data-i18n="welcome.timing">Wann startest du die Uhr beim Espresso?</p>
+        <div class="segments" id="welcomeTiming" role="group" data-i18n-aria="welcome.timing">
+          <button type="button" data-value="pump" data-i18n="welcome.timingPump">Mit der Pumpe</button>
+          <button type="button" data-value="drops" data-i18n="welcome.timingDrops">Bei den ersten Tropfen</button>
+        </div>
+        <p class="rate-help" data-i18n="welcome.timingHint"></p>
+      </div>
+      </div>
+    </div>
+    <!-- Seite 3: Tour anbieten, nicht aufdrängen -->
+    <div class="welcome-page hidden" data-page="2">
+      <div class="welcome-check" aria-hidden="true">✓</div>
+      <h2 class="welcome-title" data-i18n="welcome.readyTitle">Alles bereit</h2>
+      <p class="welcome-sub" id="welcomeReadyText"></p>
+      <p class="muted center" data-i18n="welcome.helpLater"></p>
+    </div>
+  </div>
+  <div class="sheet-foot">
+    <button type="button" class="primary block" id="welcomeNext" data-i18n="welcome.next">Weiter</button>
+    <button type="button" class="link-button block hidden" id="welcomeExplore" data-i18n="welcome.explore">Selbst entdecken</button>
+  </div>
+</section>
+
+<!-- "Was ist neu": nur nach einem Update, nie beim ersten Start. Verpasste
+     Versionen erscheinen zusammen. Inhalt aus changelog.json. -->
+<section id="whatsNewSheet" class="sheet onboarding hidden" role="dialog" aria-modal="true"
+         aria-labelledby="whatsNewTitle">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <h2 id="whatsNewTitle" data-i18n="whatsNew.title">Neu in BrewLog</h2>
+    <button type="button" class="sheet-close" data-i18n-aria="common.close" id="whatsNewClose" aria-label="Schließen">×</button>
+  </div>
+  <div class="sheet-body">
+    <div id="whatsNewBody"></div>
+  </div>
+  <div class="sheet-foot">
+    <button type="button" class="primary block" id="whatsNewOk" data-i18n="whatsNew.ok">Weiter</button>
+  </div>
+</section>
+
+<!-- Tour: ein Lichtkegel über dem jeweiligen Bedienelement und eine Blase
+     mit einem Satz dazu. Liegt über allem, auch über der Leiste. -->
+<div id="tour" class="tour hidden" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+  <div class="tour-spot" id="tourSpot"></div>
+  <div class="tour-bubble" id="tourBubble" tabindex="-1">
+    <p class="tour-step" id="tourStep"></p>
+    <h3 id="tourTitle"></h3>
+    <p id="tourText"></p>
+    <div class="tour-actions">
+      <button type="button" class="link-button" id="tourSkip" data-i18n="tour.end">Beenden</button>
+      <button type="button" class="primary" id="tourNext" data-i18n="welcome.next">Weiter</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<section id="menuSheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <h2 data-i18n="nav.menu">Mehr</h2>
+    <button type="button" class="sheet-close" data-i18n-aria="common.close" id="menuSheetClose" aria-label="Schließen">×</button>
+  </div>
+  <div class="sheet-body">
+    <div id="menuEntries" class="menu-list"></div>
+  </div>
+</section>
+
+<script src="/static/i18n.js?v=__ASSET_VERSION__"></script>
+<script src="/static/app.js?v=__ASSET_VERSION__"></script>
+<script src="/static/onboarding.js?v=__ASSET_VERSION__"></script>
+</body>
+</html>
