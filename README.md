@@ -1,8 +1,9 @@
 # BrewLog
 
 > [!WARNING]
-> **This is a vibecoded project.** Almost all of the code was written by an AI
-> (Claude), through conversation and instructions, not by hand. It is tested
+> **This is a vibecoded project.** All of the code was written by an AI
+> (Claude). I contributed the ideas, direction and feedback, not a single
+> line of code. It is tested
 > and in daily use, but it has not been reviewed line by line by an
 > experienced developer. Use at your own risk, and do not expose it to the
 > internet without a protection layer in front of it. See
