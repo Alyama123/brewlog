@@ -69,19 +69,32 @@ phone, and the interface is available in German and English.
 
 You need Docker. There are two ways; both end up the same.
 
-### Quick start, without git
+### Quick start
 
-Docker builds the image straight from this repository, no clone needed:
+A ready-made image (amd64 and arm64, e.g. Raspberry Pi) is published with
+every change:
+
+```bash
+docker run -d --name brewlog --restart unless-stopped \
+  -p 8080:8000 -v brewlog-data:/data ghcr.io/alyama123/brewlog:latest
+```
+
+To update later:
+
+```bash
+docker pull ghcr.io/alyama123/brewlog:latest
+docker rm -f brewlog
+```
+
+Then start it again with the same `docker run`. Your data stays in the
+`brewlog-data` volume.
+
+If you'd rather build the image yourself, Docker can do that straight from
+this repository, no clone needed:
 
 ```bash
 docker build -t brewlog:latest https://github.com/Alyama123/brewlog.git#main
-docker run -d --name brewlog --restart unless-stopped \
-  -p 8080:8000 -v brewlog-data:/data brewlog:latest
 ```
-
-To update later, run the same `docker build` again, then remove the container
-(`docker rm -f brewlog`) and start it with the same `docker run`. Your data
-stays in the `brewlog-data` volume.
 
 ### With Docker Compose
 
@@ -103,13 +116,9 @@ Data is stored as a SQLite file in the `brewlog-data` volume.
 
 ### Portainer
 
-`docker-compose.portainer.yml` is meant to be pasted into Portainer's web
-editor. Portainer can't build the image from there, so build it on the Docker
-host first, again without a clone:
-
-```bash
-docker build -t brewlog:latest https://github.com/Alyama123/brewlog.git#main
-```
+Paste `docker-compose.portainer.yml` into Portainer's web editor
+(Stacks → Add stack). It uses the ready-made image, so there is nothing to
+build.
 
 ### Access from outside your network
 
