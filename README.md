@@ -9,6 +9,12 @@
 > internet without a protection layer in front of it. See
 > [docs/SECURITY.md](docs/SECURITY.md).
 
+> [!NOTE]
+> **Tea support is a work in progress.** Coffee is the main focus and fully
+> usable. The tea parts (tea inventory, tea brewers such as gaiwan or kyusu)
+> are only partly done: many screens, fields and suggestions are still
+> designed for coffee.
+
 A self-hosted coffee and tea journal. BrewLog records your brews, keeps track
 of beans and tea, recipes and equipment, and guides you through dial-in
 sessions with concrete suggestions. It runs in the browser on desktop and
@@ -20,7 +26,8 @@ phone, and the interface is available in German and English.
   TDS, rating and taste axes. Built-in timer; the selected recipe can be
   expanded while brewing, with the current step highlighted.
 - **Beans and tea**: inventory with roaster, origin, process, roast level and
-  roast date. Stock is deducted automatically when you log a brew.
+  roast date. Stock is deducted automatically when you log a brew. Tea is
+  work in progress, see the note above.
 - **Dial-in**: sessions per bean and brewer. From your last brew, BrewLog
   suggests a concrete adjustment: grind finer or coarser, time, dose, yield.
   Sessions can be closed once you're dialed in.
