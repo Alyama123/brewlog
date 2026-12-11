@@ -348,8 +348,13 @@
       </div>
       <!-- Vorausgewählt: das meiste, wofür man ein Token weitergibt, liest nur.
            Volles Recht braucht im Grunde nur die App, die synchronisiert. -->
-      <label class="check"><input type="checkbox" id="tokenReadOnly" checked>
-        <span data-i18n="auth.readOnly">Nur lesen</span></label>
+      <label><span data-i18n="auth.scope">Recht</span>
+        <select id="tokenScope">
+          <option value="read" data-i18n="auth.scopeRead">Nur lesen</option>
+          <option value="ideas" data-i18n="auth.scopeIdeas">Lesen + Rezeptideen</option>
+          <option value="full" data-i18n="auth.scopeFull">Voll</option>
+        </select>
+      </label>
       <p class="muted" data-i18n="auth.readOnlyHint"></p>
       <p id="tokenReveal" class="token-reveal hidden"></p>
       <div id="tokenList" class="list"></div>
@@ -700,6 +705,29 @@
           </select>
         </label>
       </div>
+
+      <!-- Katalog: zugeklappt, damit ein schnell notiertes Rezept schnell bleibt -->
+      <details class="describe" id="recipeCatalog">
+        <summary data-i18n="recipes.catalog">Katalog</summary>
+        <div class="grid">
+          <label><span data-i18n="recipes.status">Status</span>
+            <select id="recipeStatus">
+              <option value="" data-i18n="catalog.active">In Gebrauch</option>
+              <option value="IDEA" data-i18n="catalog.idea">Idee</option>
+              <option value="DISCARDED" data-i18n="catalog.discarded">Verworfen</option>
+            </select>
+          </label>
+          <label><span data-i18n="recipes.source">Quelle</span>
+            <input id="recipeSource" data-i18n-placeholder="recipes.sourcePlaceholder"></label>
+        </div>
+        <div class="rate-label" data-i18n="recipes.fitsProcess">Passt zu Aufbereitung</div>
+        <div class="chips" id="recipeFitsProcess" role="group" data-i18n-aria="recipes.fitsProcess"></div>
+        <div class="rate-label" data-i18n="recipes.fitsRoast">Passt zu Röstgrad</div>
+        <div class="chips" id="recipeFitsRoast" role="group" data-i18n-aria="recipes.fitsRoast"></div>
+        <label class="check"><input type="checkbox" id="recipeNeedsProfiling">
+          <span data-i18n="recipes.needsProfiling">Braucht Druckprofil</span></label>
+        <p class="muted" data-i18n="recipes.catalogExplain"></p>
+      </details>
 
       <h3 data-i18n="recipes.steps">Ablauf</h3>
       <div id="stepList"></div>

@@ -121,6 +121,18 @@ SCHEMA: dict[str, list[tuple[str, str]]] = {
         ("drink", "TEXT NOT NULL DEFAULT ''"),
         ("notes", "TEXT NOT NULL DEFAULT ''"),
         ("isFavorite", "INTEGER NOT NULL DEFAULT 0"),
+        # Katalog: leer = in Gebrauch, IDEA = noch nicht probiert (sobald ein
+        # Brew darauf verweist, gilt sie als probiert), DISCARDED = verworfen.
+        ("status", "TEXT NOT NULL DEFAULT ''"),
+        # Woher das Rezept stammt: Link oder Text ("YouTube, Lance Hedrick")
+        ("source", "TEXT NOT NULL DEFAULT ''"),
+        # Wozu es passt: Kommalisten aus Aufbereitung und Röstgrad. Leer = egal.
+        ("fitsProcess", "TEXT NOT NULL DEFAULT ''"),
+        ("fitsRoast", "TEXT NOT NULL DEFAULT ''"),
+        # Braucht Druckprofil (Lever, Flow-Control) - sonst nicht machbar
+        ("needsProfiling", "INTEGER NOT NULL DEFAULT 0"),
+        # Wer die Idee eingeworfen hat, z. B. der Name eines KI-Tokens
+        ("suggestedBy", "TEXT NOT NULL DEFAULT ''"),
         ("createdAtEpochMillis", "INTEGER NOT NULL"),
         ("updatedAtEpochMillis", "INTEGER NOT NULL"),
         ("isDeleted", "INTEGER NOT NULL DEFAULT 0"),
@@ -417,6 +429,21 @@ def _normalize_milk_grams(value: Any) -> float | None:
     return round(grams, 1) if 0 < grams <= MILK_MAX_GRAMS else None
 
 
+RECIPE_STATUSES = ("IDEA", "DISCARDED")
+PROCESSES = ("WASHED", "NATURAL", "HONEY", "ANAEROBIC", "OTHER")
+ROAST_LEVELS = ("LIGHT", "MEDIUM_LIGHT", "MEDIUM", "MEDIUM_DARK", "DARK")
+
+
+def _key_list(value, allowed) -> str:
+    """Liste oder Kommatext zu sortierter Kommaliste bekannter Schlüssel."""
+    if isinstance(value, (list, tuple)):
+        parts = value
+    else:
+        parts = str(value or "").replace(";", ",").split(",")
+    keys = {str(p).strip().upper().replace(" ", "_").replace("-", "_") for p in parts}
+    return ",".join(k for k in allowed if k in keys)
+
+
 def _normalize_row(row: dict[str, Any]) -> dict[str, Any]:
     """Vereinheitlicht Felder, die von mehreren Clients kommen."""
     row = dict(row)
@@ -433,7 +460,17 @@ def _normalize_row(row: dict[str, Any]) -> dict[str, Any]:
         row["pressureBar"] = normalize_pressure(row["pressureBar"])
     if "timedFrom" in row:
         row["timedFrom"] = normalize_timed_from(row["timedFrom"])
-    for key in ("withMilk", "isMilkDrink", "dialInDone"):
+    if "status" in row:  # nur Rezepte haben einen Status
+        status = str(row["status"] or "").strip().upper()
+        row["status"] = status if status in RECIPE_STATUSES else ""
+    if "fitsProcess" in row:
+        row["fitsProcess"] = _key_list(row["fitsProcess"], PROCESSES)
+    if "fitsRoast" in row:
+        row["fitsRoast"] = _key_list(row["fitsRoast"], ROAST_LEVELS)
+    for key in ("source", "suggestedBy"):
+        if key in row:
+            row[key] = str(row[key] or "").strip()[:500]
+    for key in ("withMilk", "isMilkDrink", "dialInDone", "needsProfiling"):
         if key in row:
             row[key] = 1 if row[key] in (1, True, "1", "true") else 0
     if "milkGrams" in row:

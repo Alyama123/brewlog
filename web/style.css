@@ -1828,3 +1828,5 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .proven { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--separator, var(--fill-strong)); }
 .proven-title { font-weight: 600; }
 .proven p { margin: var(--sp-1) 0 0; }
+.item.dimmed { opacity: .55; }
+#recipeCatalog .rate-label { margin-top: var(--sp-2); }

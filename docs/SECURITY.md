@@ -38,6 +38,11 @@ Built in:
   the AI connector.
 - **Read-only tokens** can only use read methods; this is enforced centrally,
   not per endpoint.
+- **Idea-inbox access** (device token scope `ideas`, OAuth scope
+  `brewlog:ideas`) reads like a read-only token and may only add recipe
+  ideas through the connector's `suggest_recipe` tool. Ideas are always
+  stored as "idea", never change existing data, and the inbox holds at most
+  30 untried ideas.
 - **Security headers.** A strict Content Security Policy (no third-party
   sources, no inline scripts, no embedding in other sites), `nosniff`,
   `no-referrer`.

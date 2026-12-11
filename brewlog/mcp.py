@@ -28,7 +28,7 @@ from datetime import date, datetime, timezone
 from typing import Any, Callable
 
 from . import brews as brew_ops
-from . import auth, db
+from . import auth, db, home
 from .db import now_millis, upsert
 from .dialin import suggest as dialin_suggest
 
@@ -67,6 +67,8 @@ those temperatures, so adjust grind, ratio or pressure instead of temperature. \
 Only suggest pressure or flow profiles when pressure_profiling is true. A \
 device with category GRINDER is the grinder; its details explain the grind \
 scale. Missing fields mean "not specified", not "not available".
+
+Recipes form a catalog: catalog_status is idea (never brewed), tried, proven (a brew with 4+ stars) or discarded. When the user asks for new recipe ideas, use suggest_recipe: it lands in the idea inbox and the app offers it as "new" on the bean of the day where bean and gear fit. Never re-suggest a discarded recipe.
 """
 
 
@@ -82,6 +84,10 @@ class Caller:
     user_id: int
     can_write: bool
     first_drop_seconds: int = 0
+    # Darf Ideen ins Rezept-Postfach legen (Schreiben schließt das ein)
+    can_suggest: bool = False
+    # Name der Verbindung oder des Tokens - steht an eingeworfenen Ideen
+    name: str = ""
 
 
 # ------------------------------------------------------------ Zeitangaben
@@ -242,6 +248,12 @@ def _recipe_out(r: dict, devices: dict, steps: list[dict] | None = None) -> dict
         "drink": (r.get("drink") or "").lower() or None,
         "favorite": bool(r.get("isFavorite")) or None,
         "notes": r["notes"],
+        "catalog_status": r.get("_state"),
+        "source": r.get("source") or None,
+        "fits_process": [x.lower() for x in (r.get("fitsProcess") or "").split(",") if x] or None,
+        "fits_roast": [x.lower() for x in (r.get("fitsRoast") or "").split(",") if x] or None,
+        "needs_pressure_profiling": bool(r.get("needsProfiling")) or None,
+        "suggested_by": r.get("suggestedBy") or None,
     }
     if steps is not None:
         out["steps"] = [_clean({"time_s": s["timeOffsetSeconds"],
@@ -337,8 +349,11 @@ def tool_list_beans(conn, caller: Caller, args: dict) -> dict:
 
 def tool_list_recipes(conn, caller: Caller, args: dict) -> dict:
     devices = _names(conn, "devices", caller.user_id)
+    usage = home.recipe_usage(conn, caller.user_id)
     out = []
     for r in _rows(conn, "recipes", caller.user_id, "ORDER BY isFavorite DESC, name"):
+        r = dict(r)
+        r["_state"] = home.catalog_state(r, *usage.get(r["uuid"], (0, None)))
         steps = _rows(conn, "recipe_steps", caller.user_id,
                       "AND recipeUuid = ? ORDER BY `order`", (r["uuid"],))
         out.append(_recipe_out(r, devices, steps))
@@ -608,7 +623,43 @@ def _recipe_payload(conn, caller: Caller, args: dict) -> dict:
         out["drink"] = args["drink"] or ""
     if "favorite" in args:
         out["isFavorite"] = 1 if args["favorite"] else 0
+    if "status" in args:
+        out["status"] = {"idea": "IDEA", "discarded": "DISCARDED"}.get(args["status"] or "", "")
+    for key, col in (("source", "source"), ("fits_process", "fitsProcess"),
+                     ("fits_roast", "fitsRoast")):
+        if key in args:
+            out[col] = args[key] or ""
+    if "needs_pressure_profiling" in args:
+        out["needsProfiling"] = 1 if args["needs_pressure_profiling"] else 0
     return out
+
+
+IDEAS_MAX_OPEN = 30
+
+
+def tool_suggest_recipe(conn, caller: Caller, args: dict) -> dict:
+    """Ins Ideen-Postfach: immer als Idee, nie als fertiges Rezept."""
+    payload = _recipe_payload(conn, caller, {k: v for k, v in args.items()
+                                             if k not in ("status", "favorite")})
+    if not str(payload.get("name") or "").strip():
+        raise ToolError("name fehlt.")
+    if not str(payload.get("source") or "").strip() and not str(payload.get("notes") or "").strip():
+        raise ToolError("Gib source oder notes an: woher die Idee stammt und warum sie passt.")
+    open_ideas = conn.execute(
+        "SELECT COUNT(*) FROM recipes WHERE ownerId = ? AND isDeleted = 0 AND status = 'IDEA' "
+        "AND suggestedBy != '' AND uuid NOT IN (SELECT recipeUuid FROM brews WHERE ownerId = ? "
+        "AND isDeleted = 0 AND recipeUuid IS NOT NULL)", (caller.user_id, caller.user_id),
+    ).fetchone()[0]
+    if open_ideas >= IDEAS_MAX_OPEN:
+        raise ToolError(f"Das Postfach ist voll ({IDEAS_MAX_OPEN} offene Ideen). "
+                        "Der Nutzer soll erst welche ausprobieren oder verwerfen.")
+    now = now_millis()
+    row = {"uuid": str(uuid_lib.uuid4()), "createdAtEpochMillis": now, **payload,
+           "status": "IDEA", "isFavorite": 0, "suggestedBy": caller.name or "KI",
+           "ownerId": caller.user_id, "updatedAtEpochMillis": now, "isDeleted": 0}
+    upsert(conn, "recipes", row)
+    _write_steps(conn, row["uuid"], args.get("steps") or [], caller.user_id, now)
+    return _recipe_result(conn, caller, row["uuid"])
 
 
 def _write_steps(conn, recipe_uuid: str, steps: list, user_id: int, now: int) -> None:
@@ -742,6 +793,17 @@ RECIPE_PROPS: dict[str, Any] = {
     "drink": _DRINK,
     "favorite": {"type": "boolean"},
     "notes": {"type": "string"},
+    "status": {"type": "string", "enum": ["", "idea", "discarded"],
+               "description": "Catalog: idea = not tried yet, discarded = user dropped it, "
+                              "empty = in use. Tried/proven follow from the brews."},
+    "source": {"type": "string", "description": "Where the recipe comes from: URL or text"},
+    "fits_process": {"type": "array", "items": {"type": "string", "enum": [p.lower() for p in PROCESSES]},
+                     "description": "Bean processes it suits. Empty = any"},
+    "fits_roast": {"type": "array", "items": {"type": "string", "enum":
+                   ["light", "medium_light", "medium", "medium_dark", "dark"]},
+                   "description": "Roast levels it suits. Empty = any"},
+    "needs_pressure_profiling": {"type": "boolean",
+                                 "description": "Only doable on a machine with pressure profiling"},
     "steps": {"type": "array", "description": "Replaces all steps",
               "items": {"type": "object", "properties": {
                   "time_s": {"type": "integer", "description": "Offset from start"},
@@ -760,6 +822,12 @@ class Tool:
     required: list[str]
     handler: Callable[[sqlite3.Connection, Caller, dict], dict]
     writes: bool = False
+    # Schreibt nur ins Ideen-Postfach - dafür reicht der Umfang "ideas"
+    suggests: bool = False
+
+    @property
+    def changes_data(self) -> bool:
+        return self.writes or self.suggests
 
     def describe(self) -> dict:
         return {
@@ -832,6 +900,15 @@ TOOLS: list[Tool] = [
          writes=True),
     Tool("add_recipe", "Add a recipe", "Save a new recipe.",
          RECIPE_PROPS, ["name"], tool_add_recipe, writes=True),
+    Tool("suggest_recipe", "Suggest a recipe idea",
+         "Put a recipe idea into the user's idea inbox. It shows up as 'new' on the bean of "
+         "the day when it fits the bean and the gear. Check get_overview first: respect the "
+         "machine's water_temp_options_c and pressure_profiling, and set device_id, "
+         "fits_process / fits_roast and needs_pressure_profiling so it is only offered where "
+         "it works. Always give source (URL or where it comes from) or notes (why it fits). "
+         "Don't suggest what list_recipes already has.",
+         {k: v for k, v in RECIPE_PROPS.items() if k not in ("status", "favorite")},
+         ["name"], tool_suggest_recipe, suggests=True),
     Tool("update_recipe", "Update a recipe",
          "Change fields of a recipe. Steps are only replaced if 'steps' is given.",
          {"recipe_id": _id("Recipe id"), **RECIPE_PROPS}, ["recipe_id"],
@@ -851,7 +928,15 @@ def _result(msg_id: Any, result: dict) -> dict:
 
 
 def _visible_tools(caller: Caller) -> list[Tool]:
-    return [t for t in TOOLS if caller.can_write or not t.writes]
+    return [t for t in TOOLS if _allowed(t, caller)]
+
+
+def _allowed(tool: Tool, caller: Caller) -> bool:
+    if tool.writes:
+        return caller.can_write
+    if tool.suggests:
+        return caller.can_write or caller.can_suggest
+    return True
 
 
 def _call_tool(conn_factory, caller: Caller, params: dict) -> dict:
@@ -868,7 +953,7 @@ def _call_tool(conn_factory, caller: Caller, params: dict) -> dict:
         return fail(f"Unbekanntes Werkzeug: {name}")
     if not isinstance(args, dict):
         return fail("arguments muss ein Objekt sein.")
-    if tool.writes and not caller.can_write:
+    if not _allowed(tool, caller):
         return fail("Diese Verbindung darf nur lesen.")
     unknown = sorted(set(args) - set(tool.properties))
     if unknown:
@@ -876,7 +961,7 @@ def _call_tool(conn_factory, caller: Caller, params: dict) -> dict:
 
     conn = conn_factory()
     try:
-        if tool.writes:
+        if tool.changes_data:
             conn.execute("BEGIN")
             try:
                 data = tool.handler(conn, caller, args)

@@ -112,6 +112,88 @@ def proven_brew(conn: sqlite3.Connection, owner_id: int, bean_uuid: str,
     return {k: row[k] for k in keep}
 
 
+def recipe_usage(conn: sqlite3.Connection, owner_id: int) -> dict[str, tuple[int, int | None]]:
+    """Je Rezept: wie oft gebrüht und die beste Bewertung."""
+    return {r[0]: (r[1], r[2]) for r in conn.execute(
+        "SELECT recipeUuid, COUNT(*), MAX(NULLIF(rating, 0)) FROM brews "
+        "WHERE ownerId = ? AND isDeleted = 0 AND recipeUuid IS NOT NULL "
+        "GROUP BY recipeUuid", (owner_id,))}
+
+
+def catalog_state(recipe: dict, count: int, best: int | None) -> str:
+    """idea, tried, proven oder discarded - verworfen ist eine Entscheidung,
+    der Rest folgt aus den Brews."""
+    if recipe.get("status") == "DISCARDED":
+        return "discarded"
+    if (best or 0) >= PROVEN_MIN_RATING:
+        return "proven"
+    if count:
+        return "tried"
+    return "idea" if recipe.get("status") == "IDEA" else "new"
+
+
+def _temp_possible(temp, options: str) -> bool:
+    """Ob eine Rezepttemperatur an einer Maschine mit festen Stufen geht.
+    Ein Grad Spielraum; ohne Stufen-Angabe ist alles möglich."""
+    steps = [float(x) for x in (options or "").split(",") if x.strip()]
+    return not steps or temp is None or any(abs(float(temp) - s) <= 1 for s in steps)
+
+
+def new_idea(conn: sqlite3.Connection, owner_id: int, bean: dict,
+             mode: str | None = None) -> dict | None:
+    """Ein Rezept aus dem Katalog, das mit dieser Bohne noch nie lief, zu ihr
+    passt und mit der eigenen Ausrüstung machbar ist. Ideen zuerst, dann
+    Rezepte, die nur mit anderen Bohnen liefen."""
+    devices = {r["uuid"]: dict(r) for r in conn.execute(
+        "SELECT uuid, name, tempOptions, pressureProfiling FROM devices "
+        "WHERE ownerId = ? AND isDeleted = 0", (owner_id,))}
+    used = {r[0] for r in conn.execute(
+        "SELECT DISTINCT recipeUuid FROM brews WHERE ownerId = ? AND beanUuid = ? "
+        "AND isDeleted = 0 AND recipeUuid IS NOT NULL", (owner_id, bean["uuid"]))}
+    tried_any = {r[0] for r in conn.execute(
+        "SELECT DISTINCT recipeUuid FROM brews WHERE ownerId = ? AND isDeleted = 0 "
+        "AND recipeUuid IS NOT NULL", (owner_id,))}
+    process, roast = bean.get("process") or "", bean.get("roastLevel") or ""
+    from .db import MILK_DRINKS
+
+    candidates = []
+    for r in conn.execute(
+            "SELECT * FROM recipes WHERE ownerId = ? AND isDeleted = 0 "
+            "AND status != 'DISCARDED'", (owner_id,)):
+        r = dict(r)
+        if r["uuid"] in used:
+            continue
+        fits_p = [x for x in (r.get("fitsProcess") or "").split(",") if x]
+        fits_r = [x for x in (r.get("fitsRoast") or "").split(",") if x]
+        if (fits_p and process not in fits_p) or (fits_r and roast not in fits_r):
+            continue
+        milk = bool(r.get("isMilkDrink")) or (r.get("drink") or "") in MILK_DRINKS
+        if (mode == "milk" and not milk) or (mode == "straight" and milk):
+            continue
+        device = devices.get(r.get("deviceUuid"))
+        if r.get("deviceUuid") and device is None:
+            continue
+        if device and r.get("needsProfiling") and not device.get("pressureProfiling"):
+            continue
+        if device and not _temp_possible(r.get("waterTempCelsius"), device.get("tempOptions")):
+            continue
+        is_idea = r.get("status") == "IDEA" and r["uuid"] not in tried_any
+        # Je genauer die Passung angegeben ist, desto eher gemeint
+        specific = bool(fits_p) + bool(fits_r)
+        candidates.append(((not is_idea, -specific, -(r.get("createdAtEpochMillis") or 0)),
+                           r, device, is_idea))
+    if not candidates:
+        return None
+    _, r, device, is_idea = sorted(candidates, key=lambda c: c[0])[0]
+    keep = ("uuid", "name", "deviceUuid", "doseGrams", "targetYieldGrams", "waterTempCelsius",
+            "grindSetting", "pressureBar", "drink", "isMilkDrink", "source", "suggestedBy",
+            "fitsProcess", "fitsRoast")
+    out = {k: r.get(k) for k in keep}
+    out["deviceName"] = device["name"] if device else None
+    out["isIdea"] = is_idea
+    return out
+
+
 def _fit(bean: dict, mode: str, has_proven: bool) -> int:
     """Wie gut eine Bohne zur Lust passt: 2 = schon bewährt, 1 = passt vom
     Profil, 0 = eher nicht. Bewusst grob - mehr gibt die Bohne nicht her."""
@@ -202,6 +284,9 @@ def bean_of_the_day(conn: sqlite3.Connection, owner_id: int,
         "mode": mode,
         "proven": best_brew,
         "provenFallback": fallback,
+        # Tee hat (noch) keine Rezept-Passung
+        "newIdea": new_idea(conn, owner_id, best, mode)
+        if (best.get("kind") or "COFFEE") == "COFFEE" else None,
     }
 
 

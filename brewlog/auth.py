@@ -65,6 +65,8 @@ class Principal:
     # Ein Token mit Leserecht darf alles sehen, aber nichts ändern. Geprüft
     # wird das zentral in require_auth, nicht an jedem Endpunkt einzeln.
     read_only: bool = False
+    # Darf Rezeptideen ins Postfach legen (volles Recht oder Umfang "ideas")
+    can_suggest: bool = True
 
     @property
     def is_user(self) -> bool:
@@ -384,7 +386,7 @@ def prune_sessions(conn: sqlite3.Connection | None = None) -> int:
 
 # ------------------------------------------------------------- Gerätetokens
 
-SCOPES = ("full", "read")
+SCOPES = ("full", "read", "ideas")
 
 
 def create_device_token(user_id: int, name: str,
@@ -431,7 +433,8 @@ def device_principal(token: str, legacy_key: str = "",
         )
         return Principal(kind="device", user_id=row["userId"],
                          username=row["username"], device_name=row["name"],
-                         read_only=row["scope"] == "read")
+                         read_only=row["scope"] in ("read", "ideas"),
+                         can_suggest=row["scope"] in ("full", "ideas"))
 
     # Der Schlüssel aus der Umgebung gilt weiter, damit bestehende
     # Installationen beim Update nicht stehenbleiben. Er handelt im Namen des

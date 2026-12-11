@@ -50,7 +50,9 @@ MAX_CLIENTS = 200
 
 SCOPE_READ = "brewlog:read"
 SCOPE_WRITE = "brewlog:write"
-SCOPES = (SCOPE_READ, SCOPE_WRITE)
+# Nur Rezeptideen ins Postfach legen - sonst nichts ändern
+SCOPE_IDEAS = "brewlog:ideas"
+SCOPES = (SCOPE_READ, SCOPE_IDEAS, SCOPE_WRITE)
 
 AUTH_METHODS = ("none", "client_secret_post", "client_secret_basic")
 
@@ -133,7 +135,8 @@ def normalize_scope(requested: str | None) -> str:
     """
     wanted = [s for s in (requested or "").split() if s in SCOPES]
     if not wanted:
-        wanted = list(SCOPES)
+        # Schreiben schließt Ideen ein - der Umfang wäre doppelt
+        wanted = [SCOPE_READ, SCOPE_WRITE]
     return " ".join(s for s in SCOPES if s in wanted)
 
 
@@ -441,6 +444,10 @@ class TokenInfo:
     @property
     def can_write(self) -> bool:
         return SCOPE_WRITE in self.scope.split()
+
+    @property
+    def can_suggest(self) -> bool:
+        return self.can_write or SCOPE_IDEAS in self.scope.split()
 
 
 def check_access_token(token: str, conn: sqlite3.Connection | None = None

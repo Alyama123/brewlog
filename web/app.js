@@ -938,7 +938,8 @@ function resetBrewForm(prefill = {}) {
   $("brewSheetTitle").textContent = t("brews.new");
   fillSelect($("brewBean"), beans, { empty: t("brews.noBean") });
   fillSelect($("brewDevice"), brewers(), { empty: t("brews.noDevice") });
-  fillSelect($("brewRecipe"), recipes, { empty: t("brews.noRecipe") });
+  fillSelect($("brewRecipe"), recipes.filter((r) =>
+    r.status !== "DISCARDED" || r.uuid === prefill.recipeUuid), { empty: t("brews.noRecipe") });
   $("brewBean").value = prefill.beanUuid || "";
   $("brewDevice").value = prefill.deviceUuid || "";
   $("brewRecipe").value = prefill.recipeUuid || "";
@@ -1095,6 +1096,10 @@ function editBrew(b) {
   $("brewSheetTitle").textContent = t("brews.edit");
   $("brewBean").value = b.beanUuid || "";
   $("brewDevice").value = b.deviceUuid || "";
+  // Ein alter Brew mit einem inzwischen verworfenen Rezept behält es
+  if (b.recipeUuid && ![...$("brewRecipe").options].some((o) => o.value === b.recipeUuid)) {
+    fillSelect($("brewRecipe"), recipes, { empty: t("brews.noRecipe") });
+  }
   $("brewRecipe").value = b.recipeUuid || "";
   $("brewDate").value = msToLocalInput(b.dateEpochMillis);
   $("brewDose").value = b.doseGrams;
@@ -1808,7 +1813,48 @@ $("addStepBtn").onclick = () => addStepRow();
 $("recipeCancel").onclick = hideSheet;
 $("recipeDialogClose").onclick = hideSheet;
 
+const PROCESS_KEYS = ["WASHED", "NATURAL", "HONEY", "ANAEROBIC", "OTHER"];
+const ROAST_KEYS = ["LIGHT", "MEDIUM_LIGHT", "MEDIUM", "MEDIUM_DARK", "DARK"];
+
+/** Chips zum Mehrfachwählen; der Wert ist eine Kommaliste. */
+function fillKeyChips(box, keys, prefix, selected) {
+  const on = new Set((selected || "").split(",").filter(Boolean));
+  box.replaceChildren();
+  keys.forEach((k) => {
+    const chip = el("button", "chip" + (on.has(k) ? " on" : ""), t(prefix + k));
+    chip.type = "button";
+    chip.dataset.value = k;
+    chip.setAttribute("aria-pressed", on.has(k));
+    chip.onclick = () => {
+      chip.classList.toggle("on");
+      chip.setAttribute("aria-pressed", chip.classList.contains("on"));
+    };
+    box.append(chip);
+  });
+}
+const chipValues = (box) =>
+  [...box.querySelectorAll(".chip.on")].map((c) => c.dataset.value).join(",");
+
+/** idea, tried, proven, discarded oder new - wie im Backend (home.catalog_state). */
+function catalogState(r) {
+  if (r.status === "DISCARDED") return "discarded";
+  if ((r.bestRating || 0) >= 4) return "proven";
+  if (r.brewCount) return "tried";
+  return r.status === "IDEA" ? "idea" : "new";
+}
+const CATALOG_TONE = { idea: "info", tried: "neutral", proven: "good", discarded: "neutral" };
+
+function fillCatalogFields(r = {}) {
+  $("recipeStatus").value = r.status || "";
+  $("recipeSource").value = r.source || "";
+  $("recipeNeedsProfiling").checked = !!r.needsProfiling;
+  fillKeyChips($("recipeFitsProcess"), PROCESS_KEYS, "process.", r.fitsProcess);
+  fillKeyChips($("recipeFitsRoast"), ROAST_KEYS, "roast.", r.fitsRoast);
+  $("recipeCatalog").open = !!(r.status || r.source || r.fitsProcess || r.fitsRoast || r.needsProfiling);
+}
+
 function resetRecipeForm() {
+  fillCatalogFields();
   $("recipeUuid").value = "";
   $("recipeName").value = "";
   $("recipeGrind").value = "";
@@ -1844,6 +1890,11 @@ $("recipeForm").onsubmit = async (e) => {
     isMilkDrink: MILK_DRINKS.has($("recipeDrink").value) ? 1 : 0,
     notes: $("recipeNotes").value.trim(),
     isFavorite: $("recipeFavorite").checked ? 1 : 0,
+    status: $("recipeStatus").value,
+    source: $("recipeSource").value.trim(),
+    fitsProcess: chipValues($("recipeFitsProcess")),
+    fitsRoast: chipValues($("recipeFitsRoast")),
+    needsProfiling: $("recipeNeedsProfiling").checked ? 1 : 0,
     steps,
   };
   if (!data.name) return;
@@ -1870,6 +1921,7 @@ function editRecipe(r) {
   $("recipePressure").value = r.pressureBar ?? "";
   $("recipeFavorite").checked = !!r.isFavorite;
   $("recipeDrink").value = r.drink || (r.isMilkDrink ? "MILK" : "");
+  fillCatalogFields(r);
   (r.steps || []).forEach(addStepRow);
   openFormDialog("recipe", true, "recipeName");
 }
@@ -1885,10 +1937,18 @@ async function loadRecipes() {
     return;
   }
 
-  recipes.forEach((r) => {
-    const item = el("div", "item");
+  const order = { proven: 0, tried: 1, new: 1, idea: 2, discarded: 3 };
+  [...recipes].sort((a, b) => order[catalogState(a)] - order[catalogState(b)]).forEach((r) => {
+    const state = catalogState(r);
+    const item = el("div", "item" + (state === "discarded" ? " dimmed" : ""));
     const main = el("div", "main");
     main.append(el("div", "title", (r.isFavorite ? "★ " : "") + r.name));
+    if (state !== "new") {
+      const tags = el("div", "detail-badges");
+      tags.append(badge(t("catalog." + state), CATALOG_TONE[state]));
+      if (r.suggestedBy && state === "idea") tags.append(badge(t("catalog.from", { name: r.suggestedBy })));
+      main.append(tags);
+    }
     const ratio = r.doseGrams > 0 ? (r.targetYieldGrams / r.doseGrams).toFixed(1) : "–";
     main.append(el("div", "sub",
       `${byUuid[r.deviceUuid] || "–"} · ${fmtG(r.doseGrams)} g → ${fmtG(r.targetYieldGrams)} g (1:${ratio}) · ${fmtG(r.waterTempCelsius)} °C`));
@@ -1934,6 +1994,7 @@ function showRecipeDetail(r) {
     facts.append(fact(t("detail.pressure"), `${fmtG(r.pressureBar)} bar`));
   }
   body.append(facts);
+  catalogDetails(r).forEach((n) => body.append(n));
 
   if (r.steps?.length) {
     body.append(el("h3", null, t("recipes.steps")));
@@ -1954,13 +2015,48 @@ function showRecipeDetail(r) {
   showSheet("recipeDetailSheet");
 }
 
+/** Katalog-Angaben eines Rezepts für die Detailansicht. */
+function catalogDetails(r) {
+  const out = [];
+  const state = catalogState(r);
+  const tags = el("div", "detail-badges");
+  if (state !== "new") tags.append(badge(t("catalog." + state), CATALOG_TONE[state]));
+  (r.fitsProcess || "").split(",").filter(Boolean).forEach((k) => tags.append(badge(t("process." + k))));
+  (r.fitsRoast || "").split(",").filter(Boolean).forEach((k) => tags.append(badge(t("roast." + k))));
+  if (r.needsProfiling) tags.append(badge(t("recipes.needsProfiling")));
+  if (tags.children.length) out.push(tags);
+  if (r.source || r.suggestedBy) {
+    const p = el("p", "muted");
+    if (r.source) {
+      p.append(document.createTextNode(t("recipes.source") + ": "));
+      // Nur echte Webadressen als Link - alles andere bleibt Text
+      if (/^https?:\/\//i.test(r.source)) {
+        const a = el("a", null, r.source.replace(/^https?:\/\/(www\.)?/i, ""));
+        a.href = r.source;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        p.append(a);
+      } else {
+        p.append(document.createTextNode(r.source));
+      }
+    }
+    if (r.suggestedBy) {
+      if (r.source) p.append(document.createTextNode(" · "));
+      p.append(document.createTextNode(t("catalog.from", { name: r.suggestedBy })));
+    }
+    out.push(p);
+  }
+  return out;
+}
+
 /** Öffnet das Brew-Formular mit den Vorgaben des Rezepts.
  *
  *  Leere Vorgaben fallen weg, damit sie nicht die Werte des letzten Brews
  *  überschreiben: ein Rezept ohne Mahlgrad heißt "wie zuletzt", nicht "keiner".
  */
-function brewWithRecipe(r) {
+function brewWithRecipe(r, extra = {}) {
   const prefill = {
+    ...extra,
     recipeUuid: r.uuid,
     deviceUuid: r.deviceUuid || undefined,
     doseGrams: r.doseGrams,
@@ -2513,6 +2609,19 @@ function provenBlock(r) {
   return block;
 }
 
+/** Zeile "Neu": ein Rezept aus dem Katalog, das mit der Bohne noch nie lief. */
+function newIdeaBlock(n) {
+  const block = el("div", "proven");
+  const what = [n.name, n.drink ? t("drink." + n.drink) : null].filter(Boolean).join(" · ");
+  block.append(el("div", "proven-title", t(n.isIdea ? "home.newIdea" : "home.newForBean") + ": " + what));
+  const facts = [`${fmtG(n.doseGrams)} → ${fmtG(n.targetYieldGrams)} g`];
+  if (n.waterTempCelsius) facts.push(`${fmtG(n.waterTempCelsius)} °C`);
+  if (n.deviceName) facts.push(n.deviceName);
+  if (n.suggestedBy) facts.push(t("catalog.from", { name: n.suggestedBy }));
+  block.append(el("div", "reco-meta", facts.join(" · ")));
+  return block;
+}
+
 async function loadHome() {
   document.querySelectorAll("#homeMode button").forEach((b) =>
     b.classList.toggle("on", b.dataset.value === homeMode));
@@ -2564,6 +2673,7 @@ async function loadHome() {
     })));
 
     if (!isTea(r.bean)) info.append(provenBlock(r));
+    if (r.newIdea) info.append(newIdeaBlock(r.newIdea));
 
     const foot = el("div", "inset-foot");
     const p = r.proven;
@@ -2581,7 +2691,15 @@ async function loadHome() {
       });
       foot.append(again);
     }
-    const go = el("button", p ? "small" : "primary small", t("home.brewThis"));
+    if (r.newIdea) {
+      const tryIt = el("button", p ? "small" : "primary small", t("home.tryNew"));
+      tryIt.onclick = () => {
+        const full = recipes.find((x) => x.uuid === r.newIdea.uuid);
+        if (full) brewWithRecipe(full, { beanUuid: r.bean.uuid });
+      };
+      foot.append(tryIt);
+    }
+    const go = el("button", p || r.newIdea ? "small" : "primary small", t("home.brewThis"));
     go.onclick = () => openBrewForm({ beanUuid: r.bean.uuid });
     foot.append(go);
     info.append(foot);
@@ -2780,7 +2898,7 @@ $("newTokenBtn").onclick = async () => {
       method: "POST",
       body: JSON.stringify({
         name: $("deviceTokenName").value.trim(),
-        readOnly: $("tokenReadOnly").checked,
+        scope: $("tokenScope").value,
       }),
     });
     // Das Token gibt es nur dieses eine Mal - danach liegt nur noch sein Hash
@@ -2811,8 +2929,8 @@ async function loadTokens() {
       : t("auth.neverUsed")));
     item.append(main);
     // Volles Recht fällt auf - es ist das, was man im Blick behalten sollte
-    item.append(tok.scope === "read"
-      ? badge(t("auth.scopeRead"), "neutral")
+    item.append(tok.scope === "read" ? badge(t("auth.scopeRead"), "neutral")
+      : tok.scope === "ideas" ? badge(t("auth.scopeIdeas"), "info")
       : badge(t("auth.scopeFull"), "attention"));
 
     const revoke = el("button", "danger", t("auth.revoke"));
@@ -2848,8 +2966,8 @@ async function loadAiConnections() {
         : t("auth.neverUsed"),
     ].filter(Boolean).join(" · ")));
     item.append(main);
-    item.append(g.canWrite
-      ? badge(t("ai.write"), "attention")
+    item.append(g.canWrite ? badge(t("ai.write"), "attention")
+      : g.canSuggest ? badge(t("auth.scopeIdeas"), "info")
       : badge(t("auth.scopeRead"), "neutral"));
     const revoke = el("button", "danger", t("ai.disconnect"));
     revoke.onclick = async () => {

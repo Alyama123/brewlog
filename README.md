@@ -64,6 +64,11 @@ phone, and the interface is available in German and English.
   brew of it to repeat in one tap. A switch for what you're in the mood for
   (straight, with milk, surprise me) picks the bean and brew that fit.
 - **Recipes** with optional timed steps, **statistics**.
+- **Recipe catalog**: each recipe is an idea, tried, proven or discarded, with
+  a source and what it suits (process, roast level, pressure profiling). The
+  bean of the day offers an untried recipe as "new" when it suits the bean and
+  your gear. An AI with "read + recipe ideas" access can drop ideas into the
+  catalog through the connector, without being able to change anything else.
 - **Equipment with a gear profile**: optionally model, available temperature
   settings, pressure profiling and notes per machine, plus your grinder and
   its scale. Suggestions, and any connected AI, stick to what your gear can

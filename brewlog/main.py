@@ -290,7 +290,9 @@ def delete_device(device_uuid: str, me: auth.Principal = Depends(require_auth)) 
 def list_recipes(me: auth.Principal = Depends(require_auth)) -> list[dict]:
     conn = db.get_connection()
     recipes = _rows("recipes", me.user_id)
+    usage = home_data.recipe_usage(conn, me.user_id)
     for r in recipes:
+        r["brewCount"], r["bestRating"] = usage.get(r["uuid"], (0, None))
         r["steps"] = [
             dict(s)
             for s in conn.execute(
@@ -762,7 +764,7 @@ def create_device_token(payload: dict[str, Any] = Body(default={}),
         raise HTTPException(status_code=403, detail="Nur für angemeldete Benutzer.")
     if "scope" in payload and payload["scope"] not in auth.SCOPES:
         raise HTTPException(status_code=400, detail="Unbekannter Umfang")
-    scope = "read" if payload.get("readOnly") or payload.get("scope") == "read" else "full"
+    scope = payload.get("scope") or ("read" if payload.get("readOnly") else "full")
     with transaction() as conn:
         token, meta = auth.create_device_token(me.user_id, payload.get("name", ""), conn,
                                                scope=scope)
@@ -1119,6 +1121,7 @@ def _oauth_error_page(text: str, status: int = 400) -> Response:
 SCOPE_TEXT = {
     oauth.SCOPE_READ: "Bohnen, Geräte, Rezepte und Brews lesen",
     oauth.SCOPE_WRITE: "Brews, Bohnen und Rezepte anlegen und ändern",
+    oauth.SCOPE_IDEAS: "Rezeptideen in dein Ideen-Postfach legen",
 }
 
 
@@ -1219,6 +1222,7 @@ def _mcp_caller(request: Request) -> mcp_server.Caller | Response:
         if info is not None:
             security.tracker.record_success(origin)
             return mcp_server.Caller(user_id=info.user_id, can_write=info.can_write,
+                                     can_suggest=info.can_suggest, name=info.client_name,
                                      first_drop_seconds=auth.first_drop_seconds(info.user_id, conn))
         # Gerätetokens gehen auch - praktisch für Claude Code oder Skripte,
         # die schon eins haben. Lese-Tokens sehen nur die Lesewerkzeuge.
@@ -1226,6 +1230,8 @@ def _mcp_caller(request: Request) -> mcp_server.Caller | Response:
         if device is not None:
             security.tracker.record_success(origin)
             return mcp_server.Caller(user_id=device.user_id, can_write=not device.read_only,
+                                     can_suggest=device.can_suggest,
+                                     name=device.device_name or "",
                                      first_drop_seconds=auth.first_drop_seconds(device.user_id, conn))
     security.tracker.record_failure(origin)
     return Response(json.dumps({"error": "invalid_token"}), status_code=401,
@@ -1265,6 +1271,7 @@ def list_ai_connections(me: auth.Principal = Depends(require_auth)) -> list[dict
         uris = json.loads(g.pop("redirectUris") or "[]")
         g["host"] = oauth.redirect_host(uris[0]) if uris else ""
         g["canWrite"] = oauth.SCOPE_WRITE in g["scope"].split()
+        g["canSuggest"] = oauth.SCOPE_IDEAS in g["scope"].split()
         out.append(g)
     return out
 

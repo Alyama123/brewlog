@@ -241,6 +241,17 @@ def main() -> None:
 
     print("\nStartseite")
     st, home = call("GET", "/api/home?lang=de");      check("Startseite", st)
+    st, rec = call("POST", "/api/recipes", {"name": "Katalog-Idee", "status": "idea",
+                   "fitsProcess": "natural,kakao", "source": "https://example.org"})
+    st, lst = call("GET", "/api/recipes")
+    saved = next((r for r in lst if r["uuid"] == rec.get("uuid")), {})
+    check("Rezept als Idee", st if saved.get("status") == "IDEA" and saved.get("fitsProcess") == "NATURAL" else 0)
+    check("Rezeptliste mit Nutzung", st if all("brewCount" in r for r in lst) else 0)
+    call("DELETE", f"/api/recipes/{rec.get('uuid')}")
+    st, tok = call("POST", "/api/auth/devices", {"name": "ideen", "scope": "ideas"})
+    check("Token nur Ideen", st if tok.get("scope") == "ideas" else 0)
+    st, _ = call("POST", "/api/auth/devices", {"name": "x", "scope": "admin"})
+    check("Unbekannter Umfang abgelehnt", st, (400,))
     for mode in ("straight", "milk", "surprise", "unsinn"):
         st, _ = call("GET", f"/api/home?lang=de&mode={mode}"); check(f"Startseite mit Lust {mode}", st)
     if isinstance(home, dict):
