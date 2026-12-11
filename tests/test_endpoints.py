@@ -212,7 +212,24 @@ def main() -> None:
     check("Statistik: pur gegen Milch",
           200 if any(g["name"] == "Prüfbohne" and g["milk"]["count"] == 1
                      for g in milchstat) else 500)
+    st, _ = call("PUT", f"/api/brews/{druck_uuid}",
+                 {"drink": "flat white", "withMilk": 0, "milkGrams": "120"})
+    st, liste = call("GET", "/api/brews")
+    b = next((x for x in liste if x["uuid"] == druck_uuid), {}) if isinstance(liste, list) else {}
+    check("Getränk: Flat White mit 120 g, setzt Milch",
+          200 if (b.get("drink"), b.get("withMilk"), b.get("milkGrams"))
+          == ("FLAT_WHITE", 1, 120.0) else 500)
+    st, _ = call("PUT", f"/api/brews/{druck_uuid}", {"drink": "Kakao", "milkGrams": -3})
+    st, liste = call("GET", "/api/brews")
+    b = next((x for x in liste if x["uuid"] == druck_uuid), {}) if isinstance(liste, list) else {}
+    check("Getränk: Unbekanntes wird leer",
+          200 if (b.get("drink"), b.get("milkGrams")) == ("", None) else 500)
     call("DELETE", f"/api/brews/{druck_uuid}")
+    st, _ = call("PUT", f"/api/recipes/{rec_uuid}", {"drink": "CORTADO"})
+    st, rezepte = call("GET", "/api/recipes")
+    r = next((x for x in rezepte if x["uuid"] == rec_uuid), {}) if isinstance(rezepte, list) else {}
+    check("Rezept: Cortado ist Milchgetränk",
+          200 if (r.get("drink"), r.get("isMilkDrink")) == ("CORTADO", 1) else 500)
     st, _ = call("PUT", f"/api/recipes/{rec_uuid}", {"isMilkDrink": 1, "pressureBar": 9})
     st, rezepte = call("GET", "/api/recipes")
     r = next((x for x in rezepte if x["uuid"] == rec_uuid), {}) if isinstance(rezepte, list) else {}

@@ -55,6 +55,23 @@ def main() -> None:
           "default_ratio" not in grinder and "water_temp_options_c" not in grinder
           and "pressure_profiling" not in grinder and grinder.get("details") == "8,5 pro Umdrehung", str(grinder))
 
+    # Getränke
+    check("Getränk: Schreibweisen", [db.normalize_drink(v) for v in ("flat white", "Flat-White", "latte", "")]
+          == ["FLAT_WHITE", "FLAT_WHITE", "LATTE", ""])
+    check("Getränk: Unbekanntes leer", db.normalize_drink("Kakao") == "")
+    brew = db._normalize_row({"drink": "cortado", "withMilk": 0, "milkGrams": "40,5"})
+    check("Brew: Milchgetränk setzt withMilk", brew["withMilk"] == 1 and brew["milkGrams"] == 40.5, str(brew))
+    recipe = db._normalize_row({"drink": "LATTE", "isMilkDrink": 0, "targetYieldGrams": 40})
+    check("Rezept: Milchgetränk setzt isMilkDrink", recipe["isMilkDrink"] == 1 and "withMilk" not in recipe)
+    tonic = db._normalize_row({"drink": "espresso_tonic", "withMilk": 0})
+    check("Espresso Tonic bleibt ohne Milch", tonic["withMilk"] == 0 and tonic["drink"] == "ESPRESSO_TONIC")
+    check("Milchmenge: Unsinn wird leer", db._normalize_row({"milkGrams": 5000})["milkGrams"] is None)
+    out = mcp._brew_out({"uuid": "b", "dateEpochMillis": 0, "doseGrams": 18, "yieldGrams": 40,
+                         "brewTimeSeconds": 30, "waterTempCelsius": 94, "grindSetting": "8",
+                         "rating": 4, "sourness": 0, "bitterness": 0, "withMilk": 1,
+                         "drink": "CORTADO", "milkGrams": 40.0}, {}, {}, {})
+    check("Connector: Getränk im Brew", out.get("drink") == "cortado" and out.get("milk_g") == 40.0, str(out))
+
     print()
     if failures:
         print(f"{len(failures)} fehlgeschlagen: {', '.join(failures)}")

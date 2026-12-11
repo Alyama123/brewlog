@@ -535,7 +535,10 @@ function brewFormData() {
     pressureBar: optionalNumber($("brewPressure").value),
     // Nur wo es erste Tropfen gibt; sonst leer = "wie eingestellt"
     timedFrom: isEspressoForm() ? $("brewTimedFrom").value || null : null,
-    withMilk: $("brewWithMilk").checked ? 1 : 0,
+    drink: $("brewDrink").value,
+    withMilk: MILK_DRINKS.has($("brewDrink").value) ? 1 : 0,
+    milkGrams: MILK_DRINKS.has($("brewDrink").value) && $("brewMilkGrams").value
+      ? Number($("brewMilkGrams").value) : null,
     rating: Number($("brewRating").value),
     sourness: Number($("brewSourness").value),
     bitterness: Number($("brewBitterness").value),
@@ -784,7 +787,7 @@ $("brewRecipe").onchange = () => {
   $("brewTemp").value = r.waterTempCelsius;
   if (r.grindSetting) $("brewGrind").value = r.grindSetting;
   if (r.pressureBar != null) $("brewPressure").value = r.pressureBar;
-  $("brewWithMilk").checked = !!r.isMilkDrink;
+  setDrink(r.drink || (r.isMilkDrink ? "MILK" : ""));
   if (r.deviceUuid) $("brewDevice").value = r.deviceUuid;
   updateRatio();
   updateGrindHint();
@@ -800,6 +803,27 @@ function isEspressoForm() {
   const device = devices.find((d) => d.uuid === $("brewDevice").value);
   return !device || device.category === "ESPRESSO";
 }
+
+/** Getränke mit Milch; muss zu MILK_DRINKS in brewlog/db.py passen.
+ *  MILK heißt "mit Milch, ohne Angabe" - so stehen ältere Brews da. */
+const MILK_DRINKS = new Set(["CORTADO", "PICCOLO", "FLAT_WHITE", "CAPPUCCINO",
+  "LATTE", "ICED_LATTE", "MILK"]);
+
+function drinkLabel(b) {
+  if (b.drink) return t("drink." + b.drink);
+  return b.withMilk ? t("brews.milk") : null;
+}
+
+function setDrink(drink, milkGrams) {
+  $("brewDrink").value = drink || "";
+  $("brewMilkGrams").value = milkGrams ?? "";
+  updateMilkField();
+}
+
+function updateMilkField() {
+  $("brewMilkWrap").classList.toggle("hidden", !MILK_DRINKS.has($("brewDrink").value));
+}
+$("brewDrink").addEventListener("change", updateMilkField);
 
 /** Druck und Zeitbezug gibt es nur am Siebträger. */
 function updateEspressoFields() {
@@ -906,7 +930,7 @@ function resetBrewForm(prefill = {}) {
   $("brewTds").value = "";
   $("brewPressure").value = prefill.pressureBar ?? "";
   $("brewTimedFrom").value = prefill.timedFrom || defaultTimedFrom();
-  $("brewWithMilk").checked = !!prefill.withMilk;
+  setDrink(prefill.drink || (prefill.withMilk ? "MILK" : ""));
   $("brewRating").value = "3";
   $("brewSourness").value = "0";
   $("brewBitterness").value = "0";
@@ -1063,7 +1087,7 @@ function editBrew(b) {
   $("brewMore").open = true;
   // Ältere Brews haben keinen eigenen Bezug - es galt die Einstellung
   $("brewTimedFrom").value = b.timedFrom || defaultTimedFrom();
-  $("brewWithMilk").checked = !!b.withMilk;
+  setDrink(b.drink || (b.withMilk ? "MILK" : ""), b.milkGrams);
   $("brewRating").value = String(b.rating);
   $("brewSourness").value = String(b.sourness);
   $("brewBitterness").value = String(b.bitterness);
@@ -1120,7 +1144,10 @@ function showBrewDetail(b) {
 
   const badges = el("div", "detail-badges");
   badges.append(starBadge(b.rating));
-  if (b.withMilk) badges.append(badge(t("brews.milk"), "info"));
+  if (drinkLabel(b)) {
+    badges.append(badge(drinkLabel(b) + (b.milkGrams
+      ? " · " + t("brews.milkAmount", { grams: fmtG(b.milkGrams) }) : ""), "info"));
+  }
   if (b.isDialIn) badges.append(badge("Dial-In #" + b.dialInRound, "accent"));
   body.append(badges);
 
@@ -1215,7 +1242,7 @@ async function loadBrews() {
     item.append(main);
 
     item.append(starBadge(b.rating));
-    if (b.withMilk) item.append(badge(t("brews.milk"), "info"));
+    if (drinkLabel(b)) item.append(badge(drinkLabel(b), "info"));
     if (b.isDialIn) item.append(badge("Dial-In #" + b.dialInRound, "accent"));
 
     makeTappable(item, () => showBrewDetail(b));
@@ -1764,7 +1791,7 @@ function resetRecipeForm() {
   $("recipeTemp").value = 94;
   $("recipePressure").value = "";
   $("recipeFavorite").checked = false;
-  $("recipeMilkDrink").checked = false;
+  $("recipeDrink").value = "";
   $("stepList").replaceChildren();
 }
 
@@ -1786,7 +1813,8 @@ $("recipeForm").onsubmit = async (e) => {
     waterTempCelsius: Number($("recipeTemp").value || 0),
     grindSetting: $("recipeGrind").value.trim(),
     pressureBar: optionalNumber($("recipePressure").value),
-    isMilkDrink: $("recipeMilkDrink").checked ? 1 : 0,
+    drink: $("recipeDrink").value,
+    isMilkDrink: MILK_DRINKS.has($("recipeDrink").value) ? 1 : 0,
     notes: $("recipeNotes").value.trim(),
     isFavorite: $("recipeFavorite").checked ? 1 : 0,
     steps,
@@ -1814,7 +1842,7 @@ function editRecipe(r) {
   $("recipeNotes").value = r.notes || "";
   $("recipePressure").value = r.pressureBar ?? "";
   $("recipeFavorite").checked = !!r.isFavorite;
-  $("recipeMilkDrink").checked = !!r.isMilkDrink;
+  $("recipeDrink").value = r.drink || (r.isMilkDrink ? "MILK" : "");
   (r.steps || []).forEach(addStepRow);
   openFormDialog("recipe", true, "recipeName");
 }
@@ -1863,9 +1891,9 @@ function showRecipeDetail(r) {
   body.append(el("p", "muted", [device?.name,
     used.length ? t("recipes.usage", { count: used.length, avg }) : t("recipes.unused"),
   ].filter(Boolean).join(" · ")));
-  if (r.isMilkDrink) {
+  if (r.drink || r.isMilkDrink) {
     const badges = el("div", "detail-badges");
-    badges.append(badge(t("brews.milk"), "info"));
+    badges.append(badge(r.drink ? t("drink." + r.drink) : t("brews.milk"), "info"));
     body.append(badges);
   }
 
@@ -1912,6 +1940,7 @@ function brewWithRecipe(r) {
     yieldGrams: r.targetYieldGrams,
     waterTempCelsius: r.waterTempCelsius,
     withMilk: r.isMilkDrink ? 1 : 0,
+    drink: r.drink || "",
     showRecipe: !!r.steps?.length,
   };
   if (r.grindSetting) prefill.grindSetting = r.grindSetting;

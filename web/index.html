@@ -535,7 +535,22 @@
 
       <div class="grid">
         <label class="wide"><span data-i18n="brews.notes">Notizen</span><textarea id="brewNotes" rows="2"></textarea></label>
-        <label class="check"><input type="checkbox" id="brewWithMilk"> <span data-i18n="brews.withMilk"></span></label>
+        <label><span data-i18n="brews.drink">Getränk</span>
+          <select id="brewDrink">
+            <option value="" data-i18n="drink.NONE"></option>
+            <option value="CORTADO" data-i18n="drink.CORTADO"></option>
+            <option value="PICCOLO" data-i18n="drink.PICCOLO"></option>
+            <option value="FLAT_WHITE" data-i18n="drink.FLAT_WHITE"></option>
+            <option value="CAPPUCCINO" data-i18n="drink.CAPPUCCINO"></option>
+            <option value="LATTE" data-i18n="drink.LATTE"></option>
+            <option value="ICED_LATTE" data-i18n="drink.ICED_LATTE"></option>
+            <option value="MILK" data-i18n="drink.MILK"></option>
+            <option value="AMERICANO" data-i18n="drink.AMERICANO"></option>
+            <option value="ESPRESSO_TONIC" data-i18n="drink.ESPRESSO_TONIC"></option>
+          </select>
+        </label>
+        <label id="brewMilkWrap" class="hidden"><span data-i18n="brews.milkGrams">Milch (g)</span>
+          <input type="number" id="brewMilkGrams" step="5" min="0" inputmode="decimal"></label>
       </div>
     </form>
   </div>
@@ -662,7 +677,20 @@
         <label><span data-i18n="brews.pressure">Druck (bar)</span><input type="number" step="0.1" min="0" max="20" inputmode="decimal" id="recipePressure" data-i18n-placeholder="brews.tdsOptional"></label>
         <label class="wide"><span data-i18n="recipes.notes">Notizen</span><textarea id="recipeNotes" rows="2"></textarea></label>
         <label class="check"><input type="checkbox" id="recipeFavorite"> <span data-i18n="recipes.favorite"></span></label>
-        <label class="check"><input type="checkbox" id="recipeMilkDrink"> <span data-i18n="recipes.milkDrink"></span></label>
+        <label><span data-i18n="brews.drink">Getränk</span>
+          <select id="recipeDrink">
+            <option value="" data-i18n="drink.NONE"></option>
+            <option value="CORTADO" data-i18n="drink.CORTADO"></option>
+            <option value="PICCOLO" data-i18n="drink.PICCOLO"></option>
+            <option value="FLAT_WHITE" data-i18n="drink.FLAT_WHITE"></option>
+            <option value="CAPPUCCINO" data-i18n="drink.CAPPUCCINO"></option>
+            <option value="LATTE" data-i18n="drink.LATTE"></option>
+            <option value="ICED_LATTE" data-i18n="drink.ICED_LATTE"></option>
+            <option value="MILK" data-i18n="drink.MILK"></option>
+            <option value="AMERICANO" data-i18n="drink.AMERICANO"></option>
+            <option value="ESPRESSO_TONIC" data-i18n="drink.ESPRESSO_TONIC"></option>
+          </select>
+        </label>
       </div>
 
       <h3 data-i18n="recipes.steps">Ablauf</h3>

@@ -117,6 +117,8 @@ SCHEMA: dict[str, list[tuple[str, str]]] = {
         # Rezepte wie Latte oder Cappuccino. Der Brew übernimmt das als
         # Vorbelegung und trägt es selbst, damit es auch ohne Rezept geht.
         ("isMilkDrink", "INTEGER NOT NULL DEFAULT 0"),
+        # Welches Getränk das Rezept ergibt, Schlüssel aus DRINKS. Leer = pur.
+        ("drink", "TEXT NOT NULL DEFAULT ''"),
         ("notes", "TEXT NOT NULL DEFAULT ''"),
         ("isFavorite", "INTEGER NOT NULL DEFAULT 0"),
         ("createdAtEpochMillis", "INTEGER NOT NULL"),
@@ -153,6 +155,11 @@ SCHEMA: dict[str, list[tuple[str, str]]] = {
         # den Einstellungen" - so wurden alle Brews vor diesem Feld gemessen.
         ("timedFrom", "TEXT"),
         ("withMilk", "INTEGER NOT NULL DEFAULT 0"),
+        # Was im Glas gelandet ist (DRINKS), und wie viel Milch dazukam.
+        # withMilk bleibt als grobe Ja/Nein-Angabe für Statistik und ältere
+        # Brews; ein Milchgetränk setzt es mit. Leer = pur bzw. nicht notiert.
+        ("drink", "TEXT NOT NULL DEFAULT ''"),
+        ("milkGrams", "REAL"),
         ("rating", "INTEGER NOT NULL DEFAULT 3"),
         ("sourness", "INTEGER NOT NULL DEFAULT 0"),
         ("bitterness", "INTEGER NOT NULL DEFAULT 0"),
@@ -384,6 +391,28 @@ def normalize_grind(value: Any) -> str:
     return re.sub(r"\s+", " ", text)
 
 
+# Getränke, die aus einem Brew werden. Die ohne Milch stehen getrennt, damit
+# withMilk/isMilkDrink aus dem Getränk folgen kann. MILK heißt "mit Milch,
+# ohne genauere Angabe" - so sehen alle Brews aus der Zeit vor diesem Feld aus.
+MILK_DRINKS = ("CORTADO", "PICCOLO", "FLAT_WHITE", "CAPPUCCINO", "LATTE",
+               "ICED_LATTE", "MILK")
+DRINKS = MILK_DRINKS + ("AMERICANO", "ESPRESSO_TONIC")
+MILK_MAX_GRAMS = 1000
+
+
+def normalize_drink(value: Any) -> str:
+    key = str(value or "").strip().upper().replace(" ", "_").replace("-", "_")
+    return key if key in DRINKS else ""
+
+
+def _normalize_milk_grams(value: Any) -> float | None:
+    try:
+        grams = float(str(value).replace(",", "."))
+    except (TypeError, ValueError):
+        return None
+    return round(grams, 1) if 0 < grams <= MILK_MAX_GRAMS else None
+
+
 def _normalize_row(row: dict[str, Any]) -> dict[str, Any]:
     """Vereinheitlicht Felder, die von mehreren Clients kommen."""
     row = dict(row)
@@ -403,6 +432,14 @@ def _normalize_row(row: dict[str, Any]) -> dict[str, Any]:
     for key in ("withMilk", "isMilkDrink", "dialInDone"):
         if key in row:
             row[key] = 1 if row[key] in (1, True, "1", "true") else 0
+    if "milkGrams" in row:
+        row["milkGrams"] = _normalize_milk_grams(row["milkGrams"])
+    if "drink" in row:
+        row["drink"] = normalize_drink(row["drink"])
+        # Ein Milchgetränk ist immer "mit Milch". Umgekehrt nicht: ein
+        # Brew mit withMilk und leerem Getränk ist ein älterer Eintrag.
+        if row["drink"] in MILK_DRINKS:
+            row["isMilkDrink" if "targetYieldGrams" in row else "withMilk"] = 1
     return row
 
 

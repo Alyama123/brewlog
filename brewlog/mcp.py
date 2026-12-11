@@ -195,6 +195,8 @@ def _brew_out(b: dict, beans: dict, devices: dict, recipes: dict) -> dict:
         "pressure_bar": b.get("pressureBar"),
         "tds": b.get("tds"),
         "with_milk": bool(b.get("withMilk")) or None,
+        "drink": (b.get("drink") or "").lower() or None,
+        "milk_g": b.get("milkGrams"),
         "rating": b["rating"],
         "too_sour": b["sourness"] or None,
         "too_bitter": b["bitterness"] or None,
@@ -234,6 +236,7 @@ def _recipe_out(r: dict, devices: dict, steps: list[dict] | None = None) -> dict
         "water_temp_c": r["waterTempCelsius"], "grind": r["grindSetting"],
         "pressure_bar": r.get("pressureBar"),
         "is_milk_drink": bool(r.get("isMilkDrink")) or None,
+        "drink": (r.get("drink") or "").lower() or None,
         "favorite": bool(r.get("isFavorite")) or None,
         "notes": r["notes"],
     }
@@ -392,6 +395,10 @@ def _brew_payload(conn, caller: Caller, args: dict) -> dict:
             str(args["timed_from"] or "").lower())
     if "with_milk" in args:
         out["withMilk"] = 1 if args["with_milk"] else 0
+    if "drink" in args:
+        out["drink"] = args["drink"] or ""
+    if "milk_g" in args:
+        out["milkGrams"] = args["milk_g"]
     if "flavor_notes" in args:
         out["flavorNotes"] = args["flavor_notes"] or []
     if args.get("date"):
@@ -425,7 +432,8 @@ def tool_log_brew(conn, caller: Caller, args: dict) -> dict:
                 ("waterTempCelsius", "waterTempCelsius", "water_temp_c"),
                 ("grindSetting", "grindSetting", "grind"),
                 ("pressureBar", "pressureBar", "pressure_bar"),
-                ("withMilk", "isMilkDrink", "with_milk")):
+                ("withMilk", "isMilkDrink", "with_milk"),
+                ("drink", "drink", "drink")):
             if column not in payload and recipe.get(source) not in (None, ""):
                 payload[column] = recipe[source]
                 filled[label] = f"{recipe[source]} (Rezept)"
@@ -545,6 +553,8 @@ def _recipe_payload(conn, caller: Caller, args: dict) -> dict:
         out["deviceUuid"] = row["uuid"] if row else None
     if "is_milk_drink" in args:
         out["isMilkDrink"] = 1 if args["is_milk_drink"] else 0
+    if "drink" in args:
+        out["drink"] = args["drink"] or ""
     if "favorite" in args:
         out["isFavorite"] = 1 if args["favorite"] else 0
     return out
@@ -610,6 +620,12 @@ _RATING_5 = {"type": "integer", "minimum": 1, "maximum": 5}
 _DEFECT = {"type": "integer", "minimum": 0, "maximum": 2,
            "description": "Defect for dial-in: 0 none, 1 some, 2 clearly"}
 
+# Was aus dem Brew im Glas wurde. "milk" = mit Milch, ohne genauere Angabe.
+_DRINK = {"type": "string", "enum": [d.lower() for d in db.DRINKS] + [""],
+          "description": "What the brew became: cortado, piccolo, flat_white, cappuccino, "
+                         "latte, iced_latte, milk (milk, unspecified), americano, "
+                         "espresso_tonic. Empty = drunk straight. Milk drinks imply with_milk."}
+
 BREW_PROPS: dict[str, Any] = {
     "bean_id": _id("Bean or tea id from get_overview"),
     "device_id": _id("Device id from get_overview (machine, V60, ...)"),
@@ -626,7 +642,10 @@ BREW_PROPS: dict[str, Any] = {
     "pressure_bar": {"type": "number", "minimum": 0, "maximum": 20,
                      "description": "Pressure read from the gauge, bar"},
     "tds": {"type": "number", "description": "Measured TDS in %"},
-    "with_milk": {"type": "boolean", "description": "Drunk as a milk drink (latte, cappuccino, ...)"},
+    "with_milk": {"type": "boolean", "description": "Drunk with milk. Prefer drink when the user names it."},
+    "drink": _DRINK,
+    "milk_g": {"type": "number", "minimum": 0, "maximum": 1000,
+               "description": "Milk added, grams (≈ ml). Only if the user says so."},
     "rating": {**_RATING_5, "description": "Overall verdict, stars 1-5"},
     "too_sour": _DEFECT,
     "too_bitter": _DEFECT,
@@ -669,6 +688,7 @@ RECIPE_PROPS: dict[str, Any] = {
     "grind": {"type": "string"},
     "pressure_bar": {"type": "number", "minimum": 0, "maximum": 20},
     "is_milk_drink": {"type": "boolean"},
+    "drink": _DRINK,
     "favorite": {"type": "boolean"},
     "notes": {"type": "string"},
     "steps": {"type": "array", "description": "Replaces all steps",
