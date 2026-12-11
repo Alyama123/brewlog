@@ -1818,3 +1818,7 @@ button.checklist-item:disabled { opacity: 1; cursor: default; }
 
 /* Gesperrte Knöpfe sichtbar gesperrt */
 button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Dial-In-Assistent: Tipp der KI unter der Empfehlung */
+.inset.assistant { margin-top: var(--sp-3); }
+.inset.assistant p { margin: var(--sp-1) 0 0; }

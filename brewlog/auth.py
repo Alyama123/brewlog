@@ -130,6 +130,11 @@ def init_auth(conn: sqlite3.Connection | None = None) -> None:
     if "checklistHidden" not in present:
         conn.execute("ALTER TABLE users ADD COLUMN checklistHidden "
                      "INTEGER NOT NULL DEFAULT 0")
+    # Dial-In-Assistent: darf eine per Connector angebundene KI Tipps für
+    # die nächste Runde in BrewLog ablegen? Aus, bis man es einschaltet.
+    if "dialInAssistant" not in present:
+        conn.execute("ALTER TABLE users ADD COLUMN dialInAssistant "
+                     "INTEGER NOT NULL DEFAULT 0")
     # Bestehende Tokens behalten vollen Zugriff - die Android-App muss
     # weiter synchronisieren können, und das heißt schreiben.
     present = {r[1] for r in conn.execute("PRAGMA table_info(device_tokens)")}
@@ -168,6 +173,21 @@ def set_first_drop_seconds(user_id: int, seconds: Any,
     conn = conn or get_connection()
     conn.execute("UPDATE users SET firstDropSeconds = ? WHERE id = ?", (value, user_id))
     return value
+
+
+def dialin_assistant(user_id: int, conn: sqlite3.Connection | None = None) -> bool:
+    conn = conn or get_connection()
+    row = conn.execute("SELECT dialInAssistant FROM users WHERE id = ?",
+                       (user_id,)).fetchone()
+    return bool(row and row[0])
+
+
+def set_dialin_assistant(user_id: int, on: Any,
+                         conn: sqlite3.Connection | None = None) -> bool:
+    value = 1 if on in (1, True, "1", "true") else 0
+    conn = conn or get_connection()
+    conn.execute("UPDATE users SET dialInAssistant = ? WHERE id = ?", (value, user_id))
+    return bool(value)
 
 
 def onboarding_state(user_id: int,

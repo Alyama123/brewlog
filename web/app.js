@@ -147,6 +147,27 @@ async function loadPreferences() {
   account = me;
   firstDropSeconds = me.firstDropSeconds || 0;
   renderTiming();
+  $("dialAssistant").checked = !!me.dialInAssistant;
+}
+
+// Dial-In-Assistent: erlaubt einer per Connector angebundenen KI, Tipps für
+// die nächste Runde abzulegen. Die App kann die KI nicht selbst anstoßen -
+// gefragt wird im Chat, der Tipp erscheint dann hier.
+$("dialAssistant").addEventListener("change", async () => {
+  const on = $("dialAssistant").checked;
+  const ok = await guard(() => savePreferences({ dialInAssistant: on }),
+    t(on ? "dialin.assistantOn" : "dialin.assistantOff"));
+  if (!ok) $("dialAssistant").checked = !on;
+  else if ($("dialResult").childElementCount) await $("dialStartBtn").onclick();
+});
+
+/** Kasten unter der Empfehlung: der Tipp der KI oder wie man sie fragt. */
+function assistantBox(beanName, advice) {
+  const box = el("div", "inset assistant");
+  box.append(el("div", "reco-name", t("dialin.assistantTitle")));
+  if (advice) box.append(el("p", null, advice));
+  else box.append(el("p", "muted", t("dialin.assistantAsk", { bean: beanName || "" })));
+  return box;
 }
 
 /** Speichert Kontoeinstellungen und behält die Antwort. */
@@ -1640,6 +1661,9 @@ function renderSuggestion(container, data) {
   };
   card.append(next);
   container.append(card);
+  if (account.dialInAssistant && data.lastBrew && data.lastBrew.isDialIn) {
+    container.append(assistantBox(data.bean && data.bean.name, data.lastBrew.assistantAdvice));
+  }
 }
 
 $("dialStartBtn").onclick = async () => {
@@ -1700,6 +1724,9 @@ async function loadDialIn() {
     main.append(el("div", "sub", `${t("dialin.round", { round: s.round })} · ${s.suggestion.title}`));
     item.append(main);
     if (s.suggestion.isDialedIn) item.append(badge(t("dialin.dialedIn"), "good"));
+    if (account.dialInAssistant && s.lastBrew.assistantAdvice) {
+      item.append(badge(t("dialin.assistantBadge"), "accent"));
+    }
 
     const actions = el("div", "item-actions");
     const open = el("button", null, t("dialin.show"));

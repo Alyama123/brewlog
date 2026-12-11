@@ -181,6 +181,10 @@ SCHEMA: dict[str, list[tuple[str, str]]] = {
         # Am jüngsten Brew einer Sitzung gesetzt, wenn sie abgeschlossen ist.
         # Gibt es nur im Web; Sync und Bearbeiten lassen den Wert stehen.
         ("dialInDone", "INTEGER NOT NULL DEFAULT 0"),
+        # Tipp der angebundenen KI für die nächste Runde, am jüngsten Brew
+        # der Sitzung. Nur über den Connector und nur mit eingeschaltetem
+        # Dial-In-Assistenten. Leer = keiner.
+        ("assistantAdvice", "TEXT NOT NULL DEFAULT ''"),
         ("updatedAtEpochMillis", "INTEGER NOT NULL"),
         ("isDeleted", "INTEGER NOT NULL DEFAULT 0"),
     ],

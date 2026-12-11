@@ -28,7 +28,7 @@ from datetime import date, datetime, timezone
 from typing import Any, Callable
 
 from . import brews as brew_ops
-from . import db
+from . import auth, db
 from .db import now_millis, upsert
 from .dialin import suggest as dialin_suggest
 
@@ -68,6 +68,9 @@ Only suggest pressure or flow profiles when pressure_profiling is true. A \
 device with category GRINDER is the grinder; its details explain the grind \
 scale. Missing fields mean "not specified", not "not available".
 """
+
+
+ADVICE_MAX = 600
 
 
 class ToolError(Exception):
@@ -354,12 +357,60 @@ def tool_get_dialin_suggestion(conn, caller: Caller, args: dict) -> dict:
         return {"has_history": False,
                 "hint": "Noch kein Brew mit dieser Kombination - erst einen loggen."}
     lang = "en" if str(args.get("language") or "").lower().startswith("en") else "de"
+    lookups = _lookups(conn, caller.user_id)
+    # Die Runden der laufenden Sitzung: alle Dial-In-Brews der Kombination
+    # bis zur letzten abgeschlossenen Sitzung. So sieht die KI den Verlauf,
+    # nicht nur den letzten Shot.
+    rounds = []
+    for row in _rows(conn, "brews", caller.user_id,
+                     "AND beanUuid = ? AND deviceUuid = ? ORDER BY dateEpochMillis DESC LIMIT 12",
+                     (bean["uuid"], device["uuid"])):
+        if rounds and row.get("dialInDone"):
+            break
+        rounds.append(_brew_out(row, *lookups))
+        if not row.get("isDialIn"):
+            break
+    grinders = _rows(conn, "devices", caller.user_id, "AND category = 'GRINDER' ORDER BY name")
     return {
         "has_history": True,
-        "last_brew": _brew_out(last[0], *_lookups(conn, caller.user_id)),
+        "bean": _bean_out(bean),
+        "device": _device_out(device),
+        "grinders": [_device_out(g) for g in grinders] or None,
+        "last_brew": rounds[0] if rounds else _brew_out(last[0], *lookups),
+        "session_rounds_newest_first": rounds,
         "suggestion": dialin_suggest(last[0], device["category"], bean, lang,
                                      caller.first_drop_seconds),
+        "assistant_enabled": auth.dialin_assistant(caller.user_id, conn),
+        "assistant_advice": last[0].get("assistantAdvice") or None,
     }
+
+
+def tool_save_dialin_advice(conn, caller: Caller, args: dict) -> dict:
+    """Legt einen Tipp für die nächste Runde in der laufenden Sitzung ab."""
+    if not auth.dialin_assistant(caller.user_id, conn):
+        raise ToolError("Der Dial-In-Assistent ist in BrewLog ausgeschaltet. Der Nutzer kann "
+                        "ihn unter Dial-In einschalten; bis dahin den Tipp nur im Chat geben.")
+    bean = _resolve(conn, "beans", args.get("bean_id"), caller.user_id, "Bohne")
+    device = _resolve(conn, "devices", args.get("device_id"), caller.user_id, "Gerät")
+    if bean is None or device is None:
+        raise ToolError("bean_id und device_id sind beide nötig.")
+    advice = str(args.get("advice") or "").strip()
+    if not advice:
+        raise ToolError("advice ist leer.")
+    if len(advice) > ADVICE_MAX:
+        raise ToolError(f"advice ist zu lang (höchstens {ADVICE_MAX} Zeichen). Kürzer fassen.")
+    row = conn.execute(
+        "SELECT uuid, dialInDone FROM brews WHERE beanUuid = ? AND deviceUuid = ? "
+        "AND isDialIn = 1 AND isDeleted = 0 AND ownerId = ? "
+        "ORDER BY dateEpochMillis DESC LIMIT 1",
+        (bean["uuid"], device["uuid"], caller.user_id)).fetchone()
+    if row is None or row["dialInDone"]:
+        raise ToolError("Keine laufende Dial-In-Sitzung für diese Kombination. Der Nutzer muss "
+                        "Dial-In in der App starten.")
+    # Wie beim Abschließen einer Sitzung bleibt updatedAt stehen: der Brew
+    # selbst ändert sich nicht.
+    conn.execute("UPDATE brews SET assistantAdvice = ? WHERE uuid = ?", (advice, row["uuid"]))
+    return {"saved": True, "shown_in_app": "Dial-In, bei der laufenden Sitzung"}
 
 
 # ----------------------------------------------------------- Schreibwerkzeuge
@@ -747,11 +798,23 @@ TOOLS: list[Tool] = [
     Tool("list_recipes", "List recipes", "All recipes including their steps.",
          {}, [], tool_list_recipes),
     Tool("get_dialin_suggestion", "Dial-in suggestion",
-         "BrewLog's own suggestion for the next shot/brew of a bean on a device, "
-         "based on the most recent brew of that combination.",
+         "Everything for helping the user dial in a bean on a device: the rounds of the "
+         "running session (newest first), bean, device gear profile and grinder, and "
+         "BrewLog's own rule-based suggestion. Use the gear profile: suggest only what the "
+         "machine can do.",
          {"bean_id": _id("Bean id"), "device_id": _id("Device id"),
           "language": {"type": "string", "enum": ["de", "en"]}},
          ["bean_id", "device_id"], tool_get_dialin_suggestion),
+    Tool("save_dialin_advice", "Save dial-in advice",
+         "Store your advice for the next round in the running dial-in session, so the "
+         "user sees it in BrewLog next to the machine. Only works if the user switched on "
+         "the dial-in assistant in the app. Keep it short and concrete: what to change "
+         "(grind, dose, yield, temperature step, pressure profile) and why. Replaces the "
+         "previous advice of that session.",
+         {"bean_id": _id("Bean id"), "device_id": _id("Device id"),
+          "advice": {"type": "string", "maxLength": 600,
+                     "description": "Plain text in the user's language, 1-4 sentences"}},
+         ["bean_id", "device_id", "advice"], tool_save_dialin_advice, writes=True),
     Tool("log_brew", "Log a brew",
          "Save a new brew. Deducts the dose from the bean's remaining stock. "
          "Only pass what the user told you; the response says which values were "

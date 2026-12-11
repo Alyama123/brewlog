@@ -694,6 +694,7 @@ def auth_me(me: auth.Principal = Depends(require_auth)) -> dict:
         "kind": me.kind,
         "deviceName": me.device_name,
         "firstDropSeconds": auth.first_drop_seconds(me.user_id),
+        "dialInAssistant": auth.dialin_assistant(me.user_id),
         **auth.onboarding_state(me.user_id),
     }
 
@@ -714,6 +715,9 @@ def auth_preferences(payload: dict[str, Any] = Body(...),
     if "firstDropSeconds" in payload:
         result["firstDropSeconds"] = auth.set_first_drop_seconds(
             me.user_id, payload.get("firstDropSeconds"))
+    if "dialInAssistant" in payload:
+        result["dialInAssistant"] = auth.set_dialin_assistant(
+            me.user_id, payload.get("dialInAssistant"))
     try:
         result.update(auth.set_onboarding_state(me.user_id, payload))
     except ValueError:

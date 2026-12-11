@@ -48,15 +48,23 @@ phone, and the interface is available in German and English.
 ## Features
 
 - **Brews**: dose, yield, ratio, time, temperature, grind setting, pressure,
-  TDS, rating and taste axes. Built-in timer; the selected recipe can be
-  expanded while brewing, with the current step highlighted.
+  TDS, rating and taste axes, and what it became in the glass (straight,
+  cortado, flat white, latte, ... plus milk amount). Built-in timer; the
+  selected recipe can be expanded while brewing, with the current step
+  highlighted.
 - **Beans and tea**: inventory with roaster, origin, process, roast level and
   roast date. Stock is deducted automatically when you log a brew. Tea is
   work in progress, see the note above.
 - **Dial-in**: sessions per bean and brewer. From your last brew, BrewLog
   suggests a concrete adjustment: grind finer or coarser, time, dose, yield.
-  Sessions can be closed once you're dialed in.
-- **Recipes** with optional timed steps, **equipment**, **statistics**.
+  Sessions can be closed once you're dialed in. With the optional **AI
+  assistant** switched on, an AI connected through the connector can see the
+  whole session and leave its tip for the next round right in the app.
+- **Recipes** with optional timed steps, **statistics**.
+- **Equipment with a gear profile**: optionally model, available temperature
+  settings, pressure profiling and notes per machine, plus your grinder and
+  its scale. Suggestions, and any connected AI, stick to what your gear can
+  actually do.
 - **First run**: welcome screens with setup (coffee, tea or both; starter
   brewers and recipes), a short guided tour, and "What's new" after updates.
 - **Accounts**: multiple users with separate journals, passkeys, and device
