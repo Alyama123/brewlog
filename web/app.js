@@ -806,6 +806,10 @@ function updateEspressoFields() {
   const espresso = isEspressoForm();
   $("brewPressureWrap").classList.toggle("hidden", !espresso);
   $("brewTimedFromToggle").classList.toggle("hidden", !espresso);
+  // Feste Temperaturstufen aus dem Gear-Profil als Vorschläge anbieten
+  const device = devices.find((d) => d.uuid === $("brewDevice").value);
+  $("brewTempOptions").replaceChildren(...((device && device.tempOptions) || "")
+    .split(",").filter(Boolean).map((v) => new Option(v + " °C", v)));
 }
 $("brewDevice").addEventListener("change", updateEspressoFields);
 
@@ -888,7 +892,7 @@ function resetBrewForm(prefill = {}) {
   $("brewMore").open = false;
   $("brewSheetTitle").textContent = t("brews.new");
   fillSelect($("brewBean"), beans, { empty: t("brews.noBean") });
-  fillSelect($("brewDevice"), devices, { empty: t("brews.noDevice") });
+  fillSelect($("brewDevice"), brewers(), { empty: t("brews.noDevice") });
   fillSelect($("brewRecipe"), recipes, { empty: t("brews.noRecipe") });
   $("brewBean").value = prefill.beanUuid || "";
   $("brewDevice").value = prefill.deviceUuid || "";
@@ -1430,8 +1434,33 @@ $("newDeviceBtn").onclick = () => {
   $("deviceKind").value = defaultKind();
   $("deviceCategory").value = "OTHER";
   $("deviceRatio").value = 16;
+  fillGearFields({});
   openFormDialog("device", false, "deviceName");
 };
+
+/** Mühlen brühen nicht: Sie stehen nicht in den Geräte-Auswahlen von Brew,
+ *  Rezept und Dial-In, und Ratio, Temperatur und Druck gibt es bei ihnen nicht. */
+const isGrinder = (d) => d && d.category === "GRINDER";
+const brewers = () => devices.filter((d) => !isGrinder(d));
+
+function fillGearFields(d) {
+  $("deviceModel").value = d.model || "";
+  $("deviceTempOptions").value = (d.tempOptions || "").split(",").filter(Boolean).join(", ");
+  $("devicePressureProfiling").checked = !!d.pressureProfiling;
+  $("deviceDetails").value = d.details || "";
+  $("deviceGear").open = !!(d.model || d.tempOptions || d.pressureProfiling || d.details);
+  updateGearFields();
+}
+
+function updateGearFields() {
+  const grinder = $("deviceCategory").value === "GRINDER";
+  $("deviceRatioField").classList.toggle("hidden", grinder);
+  document.querySelectorAll("#deviceGear .gear-brewer")
+    .forEach((n) => n.classList.toggle("hidden", grinder));
+  // Bei der Mühle sind die Details der eigentliche Inhalt
+  if (grinder) $("deviceGear").open = true;
+}
+$("deviceCategory").addEventListener("change", updateGearFields);
 $("deviceCancel").onclick = hideSheet;
 $("deviceDialogClose").onclick = hideSheet;
 
@@ -1443,6 +1472,10 @@ $("deviceForm").onsubmit = async (e) => {
     category: $("deviceCategory").value,
     defaultRatio: Number($("deviceRatio").value || 16),
     isCustom: 1,
+    model: $("deviceModel").value.trim(),
+    tempOptions: $("deviceTempOptions").value,
+    pressureProfiling: $("devicePressureProfiling").checked ? 1 : 0,
+    details: $("deviceDetails").value.trim(),
   };
   if (!data.name) return;
   const uuid = $("deviceUuid").value;
@@ -1464,8 +1497,13 @@ async function loadDevices() {
     const item = el("div", "item");
     const main = el("div", "main");
     main.append(el("div", "title", d.name));
-    main.append(el("div", "sub",
-      `${label("category", d.category)} · ${t("devices.defaultRatio", { ratio: fmtG(d.defaultRatio) })}`));
+    const facts = [d.model || label("category", d.category)];
+    if (!isGrinder(d)) {
+      facts.push(t("devices.defaultRatio", { ratio: fmtG(d.defaultRatio) }));
+      if (d.tempOptions) facts.push(d.tempOptions.split(",").join(" / ") + " °C");
+      if (d.pressureProfiling) facts.push(t("devices.profilingShort"));
+    }
+    main.append(el("div", "sub", facts.join(" · ")));
     item.append(main);
     if (!d.isCustom) item.append(badge(t("devices.default")));
 
@@ -1476,6 +1514,7 @@ async function loadDevices() {
       $("deviceKind").value = d.kind || "COFFEE";
       $("deviceCategory").value = d.category;
       $("deviceRatio").value = d.defaultRatio;
+      fillGearFields(d);
       openFormDialog("device", true, "deviceName");
     };
     item.append(edit);
@@ -1609,7 +1648,7 @@ async function loadDialIn() {
   // und beim Tee gibt es den Mahlgrad nicht. Tee steht deshalb weder als
   // Gerät noch als Bohne zur Wahl, statt eine Empfehlung zu geben, die sich
   // nicht umsetzen lässt.
-  const usableDevices = devices.filter((d) => !isTea(d));
+  const usableDevices = brewers().filter((d) => !isTea(d));
   fillSelect($("dialDevice"), usableDevices, { empty: t("dialin.pickDevice") });
 
   // Wer nur Tee führt, sah bisher "Bohne wählen" über einer leeren Liste.
@@ -2778,7 +2817,7 @@ async function refreshAll() {
   // Reihenfolge zählt: Bohnen und Geräte füllen die Auswahllisten der übrigen
   devices = await api("/api/devices");
   await loadBeans();
-  fillSelect($("recipeDevice"), devices, { empty: t("brews.noDevice") });
+  fillSelect($("recipeDevice"), brewers(), { empty: t("brews.noDevice") });
   await loadRecipes();
   await Promise.all([loadDevices(), loadBrews(), loadStats(), loadDialIn()]);
   await loadHome();

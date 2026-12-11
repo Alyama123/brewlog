@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from . import db
+from . import gear, db
 from .db import now_millis, transaction, upsert
 from .sync import apply_all, collect_changes
 from . import backup as backup_ops
@@ -240,6 +240,7 @@ def create_device(device: dict[str, Any] = Body(...), me: auth.Principal = Depen
         "updatedAtEpochMillis": now,
         "isDeleted": 0,
     }
+    gear.normalize(row)
     with transaction() as conn:
         upsert(conn, "devices", row)
     return row
@@ -252,6 +253,7 @@ def update_device(device_uuid: str, device: dict[str, Any] = Body(...), me: auth
         raise HTTPException(status_code=404, detail="Gerät nicht gefunden")
     row = dict(existing)
     row.update({k: v for k, v in device.items() if k in db.columns("devices")})
+    gear.normalize(row)
     row["uuid"] = device_uuid
     row["updatedAtEpochMillis"] = now_millis()
     with transaction() as conn:

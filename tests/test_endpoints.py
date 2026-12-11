@@ -98,6 +98,17 @@ def main() -> None:
     st, _ = call("GET", "/api/devices");              check("Geräte auflisten", st)
     st, _ = call("PUT", f"/api/devices/{dev_uuid}", {"name": "Prüfgerät 2"})
     check("Gerät ändern", st)
+    st, geared = call("PUT", f"/api/devices/{dev_uuid}",
+                      {"model": " Mara X ", "tempOptions": "96, 92; 94", "pressureProfiling": True})
+    check("Gear-Profil speichern", st)
+    good = isinstance(geared, dict) and geared.get("tempOptions") == "92,94,96" \
+        and geared.get("pressureProfiling") == 1 and geared.get("model") == "Mara X"
+    check("Gear-Profil vereinheitlicht", 200 if good else 500)
+    st, mill = call("POST", "/api/devices", {"name": "Prüfmühle", "category": "GRINDER",
+                                              "details": "8,5 Einheiten pro Umdrehung"})
+    check("Mühle anlegen", st)
+    if isinstance(mill, dict):
+        st, _ = call("DELETE", f"/api/devices/{mill['uuid']}"); check("Mühle löschen", st)
 
     print("\nBohnen")
     st, bean = call("POST", "/api/beans",

@@ -61,6 +61,12 @@ intensity 1-5, not quality - bright acidity is not a defect.
 - After writing, tell the user briefly what was saved, including any values \
 filled in automatically.
 - Nothing can be deleted through this connector; the user can do that in the app.
+- Devices are the user's gear profile. Respect it when suggesting recipes or \
+dial-in changes: if water_temp_options_c is set, the machine can only brew at \
+those temperatures, so adjust grind, ratio or pressure instead of temperature. \
+Only suggest pressure or flow profiles when pressure_profiling is true. A \
+device with category GRINDER is the grinder; its details explain the grind \
+scale. Missing fields mean "not specified", not "not available".
 """
 
 
@@ -239,8 +245,17 @@ def _recipe_out(r: dict, devices: dict, steps: list[dict] | None = None) -> dict
 
 
 def _device_out(d: dict) -> dict:
-    return _clean({"id": d["uuid"], "name": d["name"], "kind": d.get("kind") or "COFFEE",
-                   "category": d["category"], "default_ratio": d["defaultRatio"]})
+    out = {"id": d["uuid"], "name": d["name"], "kind": d.get("kind") or "COFFEE",
+           "category": d["category"], "model": d.get("model") or None,
+           "details": d.get("details") or None}
+    if d["category"] != "GRINDER":
+        out["default_ratio"] = d["defaultRatio"]
+        temps = [float(t) for t in (d.get("tempOptions") or "").split(",") if t]
+        if temps:
+            out["water_temp_options_c"] = temps
+        if d.get("pressureProfiling"):
+            out["pressure_profiling"] = True
+    return _clean(out)
 
 
 def _lookups(conn, user_id):

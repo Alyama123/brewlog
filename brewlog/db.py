@@ -60,6 +60,17 @@ SCHEMA: dict[str, list[tuple[str, str]]] = {
         ("category", "TEXT NOT NULL"),
         ("isCustom", "INTEGER NOT NULL DEFAULT 0"),
         ("defaultRatio", "REAL NOT NULL DEFAULT 16"),
+        # Gear-Profil, alles freiwillig. Damit Regeln und eine angebundene KI
+        # nur vorschlagen, was das Gerät auch kann - etwa keinen Shot mit
+        # 85 Grad an einer Maschine mit drei festen Stufen.
+        ("model", "TEXT NOT NULL DEFAULT ''"),
+        # Einstellbare Wassertemperaturen in Grad, kommagetrennt aufsteigend
+        # ("92,94,96"). Leer = stufenlos oder nicht angegeben.
+        ("tempOptions", "TEXT NOT NULL DEFAULT ''"),
+        # Druck oder Fluss während des Bezugs steuerbar (Paddle, Hebel)
+        ("pressureProfiling", "INTEGER NOT NULL DEFAULT 0"),
+        # Freitext: Körbe, Eigenheiten, Umbauten, Skala der Mühle
+        ("details", "TEXT NOT NULL DEFAULT ''"),
         ("createdAtEpochMillis", "INTEGER NOT NULL"),
         ("updatedAtEpochMillis", "INTEGER NOT NULL"),
         ("isDeleted", "INTEGER NOT NULL DEFAULT 0"),

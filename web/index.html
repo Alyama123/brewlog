@@ -440,7 +440,7 @@
           </span>
           <input type="hidden" id="brewTimedFrom" value="">
         </label>
-        <label><span data-i18n="brews.temp">Temperatur</span><input type="number" step="0.5" id="brewTemp" value="93"></label>
+        <label><span data-i18n="brews.temp">Temperatur</span><input type="number" step="0.5" id="brewTemp" value="93" list="brewTempOptions"><datalist id="brewTempOptions"></datalist></label>
         <label><span data-i18n="brews.grind">Mahlgrad</span><input id="brewGrind" data-i18n-placeholder="brews.grindPlaceholder"><small id="brewGrindHint" class="field-hint hidden" data-i18n="brews.grindMissing"></small></label>
         <!-- Druck gehört beim Siebträger zu jedem Shot (Flow-Control) und
              steht deshalb oben, nicht mehr im zugeklappten Teil. -->
@@ -701,14 +701,29 @@
             <option value="IMMERSION" data-i18n="category.IMMERSION"></option>
             <option value="MOKA_POT" data-i18n="category.MOKA_POT"></option>
             <option value="COLD_BREW" data-i18n="category.COLD_BREW"></option>
+            <option value="GRINDER" data-i18n="category.GRINDER"></option>
             <option value="GAIWAN" data-i18n="category.GAIWAN"></option>
             <option value="TEAPOT" data-i18n="category.TEAPOT"></option>
             <option value="KYUSU" data-i18n="category.KYUSU"></option>
             <option value="OTHER" selected data-i18n="category.OTHER"></option>
           </select>
         </label>
-        <label><span data-i18n="devices.ratio">Standard-Ratio</span><input type="number" step="0.1" id="deviceRatio" value="16"></label>
+        <label id="deviceRatioField"><span data-i18n="devices.ratio">Standard-Ratio</span><input type="number" step="0.1" id="deviceRatio" value="16"></label>
       </div>
+      <details class="describe" id="deviceGear">
+        <summary><span data-i18n="devices.gearTitle">Gear-Details</span>
+          <span class="summary-hint" data-i18n="devices.gearHint">optional, hilft bei Vorschlägen</span></summary>
+        <div class="grid">
+          <label><span data-i18n="devices.model">Modell</span><input id="deviceModel" autocomplete="off"></label>
+          <label class="gear-brewer"><span data-i18n="devices.tempOptions">Temperaturstufen (°C)</span>
+            <input id="deviceTempOptions" inputmode="decimal" autocomplete="off" data-i18n-placeholder="devices.tempOptionsPlaceholder"></label>
+        </div>
+        <label class="check gear-brewer"><input type="checkbox" id="devicePressureProfiling">
+          <span data-i18n="devices.pressureProfiling">Druck oder Fluss steuerbar (Paddle, Hebel)</span></label>
+        <label><span data-i18n="devices.details">Notizen zum Gerät</span>
+          <textarea id="deviceDetails" rows="3" data-i18n-placeholder="devices.detailsPlaceholder"></textarea></label>
+        <p class="muted" data-i18n="devices.gearExplain"></p>
+      </details>
       <div class="row">
         <button type="submit" class="primary" data-i18n="common.save">Speichern</button>
         <button type="button" id="deviceCancel" data-i18n="common.cancel">Abbrechen</button>
