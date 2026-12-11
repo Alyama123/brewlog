@@ -241,6 +241,8 @@ def main() -> None:
 
     print("\nStartseite")
     st, home = call("GET", "/api/home?lang=de");      check("Startseite", st)
+    for mode in ("straight", "milk", "surprise", "unsinn"):
+        st, _ = call("GET", f"/api/home?lang=de&mode={mode}"); check(f"Startseite mit Lust {mode}", st)
     if isinstance(home, dict):
         check("Zahlen sind dabei", 200 if home.get("summary") else 500)
         recent = home.get("recentBrews") or []

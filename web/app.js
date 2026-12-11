@@ -951,7 +951,7 @@ function resetBrewForm(prefill = {}) {
   $("brewTds").value = "";
   $("brewPressure").value = prefill.pressureBar ?? "";
   $("brewTimedFrom").value = prefill.timedFrom || defaultTimedFrom();
-  setDrink(prefill.drink || (prefill.withMilk ? "MILK" : ""));
+  setDrink(prefill.drink || (prefill.withMilk ? "MILK" : ""), prefill.milkGrams);
   $("brewRating").value = "3";
   $("brewSourness").value = "0";
   $("brewBitterness").value = "0";
@@ -2478,8 +2478,45 @@ function greetingKey() {
   return "home.greetingEvening";
 }
 
+/** Worauf man heute Lust hat. Gilt nur für diesen Besuch: morgen ist eine
+ *  andere Laune, und die Frische-Auswahl ist der vernünftige Normalfall. */
+let homeMode = "";
+document.querySelectorAll("#homeMode button").forEach((b) => {
+  b.onclick = () => guard(async () => {
+    homeMode = homeMode === b.dataset.value ? "" : b.dataset.value;
+    await loadHome();
+  });
+});
+
+/** Zeile "Bewährt": der beste bisherige Brew mit der Bohne, zum Wiederholen. */
+function provenBlock(r) {
+  const p = r.proven;
+  const block = el("div", "proven");
+  if (!p) {
+    block.append(el("p", "muted", t(r.mode === "milk" ? "home.provenNoneMilk"
+      : r.mode === "straight" ? "home.provenNoneStraight" : "home.provenNone")));
+    return block;
+  }
+  const what = [p.recipeName || p.deviceName,
+    p.drink ? t("drink." + p.drink) : (p.withMilk ? t("brews.milk") : null)].filter(Boolean).join(" · ");
+  block.append(el("div", "proven-title", t("home.proven") + ": " + what));
+  const facts = [`${fmtG(p.doseGrams)} → ${fmtG(p.yieldGrams)} g`];
+  if (p.brewTimeSeconds) facts.push(fmtDuration(p.brewTimeSeconds));
+  if (p.waterTempCelsius) facts.push(`${fmtG(p.waterTempCelsius)} °C`);
+  if (p.grindSetting) facts.push(t("home.provenGrind", { grind: p.grindSetting }));
+  if (p.milkGrams) facts.push(t("brews.milkAmount", { grams: fmtG(p.milkGrams) }));
+  facts.push("★".repeat(p.rating) + " · " + fmtDate(p.dateEpochMillis));
+  block.append(el("div", "reco-meta", facts.join(" · ")));
+  if (r.provenFallback) {
+    block.append(el("p", "muted", t(r.mode === "milk" ? "home.provenFallbackMilk" : "home.provenFallbackStraight")));
+  }
+  return block;
+}
+
 async function loadHome() {
-  const data = await api("/api/home?lang=" + currentLang());
+  document.querySelectorAll("#homeMode button").forEach((b) =>
+    b.classList.toggle("on", b.dataset.value === homeMode));
+  const data = await api("/api/home?lang=" + currentLang() + (homeMode ? "&mode=" + homeMode : ""));
   $("homeGreeting").textContent = t(greetingKey(), { name: data.username || "" });
 
   // Zwei Zahlen - oder drei, wenn Kaffee und Tee nebeneinander geführt werden
@@ -2526,9 +2563,26 @@ async function loadHome() {
       remaining: fmtG(r.bean.remainingGrams), total: fmtG(r.bean.weightGrams),
     })));
 
-    const go = el("button", "primary small", t("home.brewThis"));
-    go.onclick = () => openBrewForm({ beanUuid: r.bean.uuid });
+    if (!isTea(r.bean)) info.append(provenBlock(r));
+
     const foot = el("div", "inset-foot");
+    const p = r.proven;
+    if (p) {
+      const again = el("button", "primary small", t("home.brewAgain"));
+      again.onclick = () => openBrewForm({
+        beanUuid: r.bean.uuid, deviceUuid: p.deviceUuid || undefined,
+        recipeUuid: p.recipeUuid || "", doseGrams: p.doseGrams, yieldGrams: p.yieldGrams,
+        brewTimeSeconds: p.brewTimeSeconds, waterTempCelsius: p.waterTempCelsius,
+        grindSetting: p.grindSetting, pressureBar: p.pressureBar, timedFrom: p.timedFrom,
+        // Ein Rückgriff auf den besten Shot soll trotzdem zur Lust passen
+        drink: r.provenFallback ? (r.mode === "milk" ? "MILK" : "") : p.drink,
+        withMilk: r.provenFallback ? r.mode === "milk" : p.withMilk,
+        milkGrams: r.provenFallback ? null : p.milkGrams,
+      });
+      foot.append(again);
+    }
+    const go = el("button", p ? "small" : "primary small", t("home.brewThis"));
+    go.onclick = () => openBrewForm({ beanUuid: r.bean.uuid });
     foot.append(go);
     info.append(foot);
     box.append(info);

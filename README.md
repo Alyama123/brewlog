@@ -60,6 +60,9 @@ phone, and the interface is available in German and English.
   Sessions can be closed once you're dialed in. With the optional **AI
   assistant** switched on, an AI connected through the connector can see the
   whole session and leave its tip for the next round right in the app.
+- **Bean of the day** on the home screen: the bean to use now, with your best
+  brew of it to repeat in one tap. A switch for what you're in the mood for
+  (straight, with milk, surprise me) picks the bean and brew that fit.
 - **Recipes** with optional timed steps, **statistics**.
 - **Equipment with a gear profile**: optionally model, available temperature
   settings, pressure profiling and notes per machine, plus your grinder and

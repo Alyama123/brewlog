@@ -82,13 +82,63 @@ def freshness_rank(days: int | None, kind: str | None = "COFFEE",
     return rank, reason
 
 
-def bean_of_the_day(conn: sqlite3.Connection, owner_id: int) -> dict | None:
-    """Die Bohne, zu der heute am ehesten zu greifen ist."""
+# Worauf man Lust hat. Leer = keine Vorgabe, dann zählt nur die Frische.
+MODES = ("straight", "milk", "surprise")
+PROVEN_MIN_RATING = 4
+
+
+def proven_brew(conn: sqlite3.Connection, owner_id: int, bean_uuid: str,
+                milk: bool | None = None) -> dict | None:
+    """Der beste bisherige Brew einer Bohne: höchste Bewertung, bei Gleichstand
+    der jüngste. Mit `milk` nur Brews mit bzw. ohne Milch. Erst ab vier
+    Sternen - ein mittelmäßiger Brew ist keine Empfehlung."""
+    extra, params = "", [owner_id, bean_uuid, PROVEN_MIN_RATING]
+    if milk is not None:
+        extra = "AND b.withMilk = ? "
+        params.append(1 if milk else 0)
+    row = conn.execute(
+        "SELECT b.*, d.name AS deviceName, r.name AS recipeName FROM brews b "
+        "LEFT JOIN devices d ON d.uuid = b.deviceUuid AND d.isDeleted = 0 "
+        "LEFT JOIN recipes r ON r.uuid = b.recipeUuid AND r.isDeleted = 0 "
+        "WHERE b.ownerId = ? AND b.beanUuid = ? AND b.isDeleted = 0 AND b.rating >= ? "
+        f"{extra}ORDER BY b.rating DESC, b.dateEpochMillis DESC LIMIT 1",
+        params,
+    ).fetchone()
+    if row is None:
+        return None
+    keep = ("uuid", "dateEpochMillis", "rating", "deviceUuid", "deviceName", "recipeUuid",
+            "recipeName", "doseGrams", "yieldGrams", "brewTimeSeconds", "waterTempCelsius",
+            "grindSetting", "pressureBar", "timedFrom", "withMilk", "drink", "milkGrams")
+    return {k: row[k] for k in keep}
+
+
+def _fit(bean: dict, mode: str, has_proven: bool) -> int:
+    """Wie gut eine Bohne zur Lust passt: 2 = schon bewährt, 1 = passt vom
+    Profil, 0 = eher nicht. Bewusst grob - mehr gibt die Bohne nicht her."""
+    if has_proven:
+        return 2
+    roast = bean.get("roastLevel") or "MEDIUM"
+    if mode == "milk":
+        # Helle Röstungen gehen in viel Milch unter
+        return 0 if roast == "LIGHT" else 1
+    if mode == "straight":
+        return 1 if roast in ("LIGHT", "MEDIUM") else 0
+    return 1
+
+
+def bean_of_the_day(conn: sqlite3.Connection, owner_id: int,
+                    mode: str | None = None) -> dict | None:
+    """Die Bohne, zu der heute am ehesten zu greifen ist - auf Wunsch passend
+    zur Lust ("straight", "milk", "surprise") - samt dem besten Brew mit ihr."""
+    mode = mode if mode in MODES else None
     beans = [dict(r) for r in conn.execute(
         "SELECT * FROM beans WHERE ownerId = ? AND isDeleted = 0 "
         "AND isArchived = 0 AND remainingGrams > 0",
         (owner_id,),
     )]
+    if mode:
+        # Pur oder mit Milch ist eine Frage für Kaffee
+        beans = [b for b in beans if (b.get("kind") or "COFFEE") == "COFFEE"]
     if not beans:
         return None
 
@@ -102,17 +152,46 @@ def bean_of_the_day(conn: sqlite3.Connection, owner_id: int) -> dict | None:
         )
     }
 
+    milk = {"milk": True, "straight": False}.get(mode or "")
+    proven = {b["uuid"]: proven_brew(conn, owner_id, b["uuid"], milk) for b in beans}
+    last_brewed = {
+        r["beanUuid"]: r["last"]
+        for r in conn.execute(
+            "SELECT beanUuid, MAX(dateEpochMillis) AS last FROM brews "
+            "WHERE ownerId = ? AND isDeleted = 0 AND beanUuid IS NOT NULL "
+            "GROUP BY beanUuid", (owner_id,))
+    }
+
     def sort_key(b: dict):
         days = _days_since_roast(b["roastDateEpochDay"])
         rank, _ = freshness_rank(days, b.get("kind"), b.get("teaType"))
         avg, _n = ratings.get(b["uuid"], (0, 0))
-        # Rang aufsteigend, dann bessere Bewertung, dann mehr Vorrat
-        return (rank, -(avg or 0), -float(b["remainingGrams"]))
+        if mode is None:
+            # Rang aufsteigend, dann bessere Bewertung, dann mehr Vorrat
+            return (rank, -(avg or 0), -float(b["remainingGrams"]))
+        # Mit Lust: nur Abgestandenes kommt bloß zum Zug, wenn nichts anderes
+        # da ist. Verblassend ist noch gut trinkbar - helle Röstungen laufen
+        # nach sechs Wochen oft noch mit fünf Sternen. Darunter entscheidet
+        # die Passung vor der Frische.
+        past_best = rank >= 6
+        if mode == "surprise":
+            # Die Bohne, die am längsten nicht dran war
+            return (past_best, last_brewed.get(b["uuid"]) or 0, rank)
+        return (past_best, -_fit(b, mode, proven[b["uuid"]] is not None), rank,
+                -(avg or 0), -float(b["remainingGrams"]))
 
     best = sorted(beans, key=sort_key)[0]
     days = _days_since_roast(best["roastDateEpochDay"])
     _, reason = freshness_rank(days, best.get("kind"), best.get("teaType"))
     avg, n = ratings.get(best["uuid"], (None, 0))
+
+    best_brew = proven[best["uuid"]]
+    fallback = False
+    if best_brew is None and milk is not None:
+        # Mit dieser Bohne noch nichts Bewährtes in der gewünschten Art: der
+        # beste Brew überhaupt ist dann der Ausgangspunkt.
+        best_brew = proven_brew(conn, owner_id, best["uuid"])
+        fallback = best_brew is not None
 
     return {
         "bean": best,
@@ -120,6 +199,9 @@ def bean_of_the_day(conn: sqlite3.Connection, owner_id: int) -> dict | None:
         "reason": reason,
         "averageRating": round(avg, 1) if avg else None,
         "brewCount": n,
+        "mode": mode,
+        "proven": best_brew,
+        "provenFallback": fallback,
     }
 
 

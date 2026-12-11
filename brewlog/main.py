@@ -995,11 +995,12 @@ def passkey_login_finish(request: Request, response: Response,
 
 
 @app.get("/api/home")
-def home_summary(lang: str = "de",
+def home_summary(lang: str = "de", mode: str = "",
                  me: auth.Principal = Depends(require_auth)) -> dict:
-    """Alles für die Startseite in einem Aufruf."""
+    """Alles für die Startseite in einem Aufruf. `mode` ist die Lust:
+    straight, milk oder surprise; leer = nur nach Frische."""
     conn = db.get_connection()
-    recommended = home_data.bean_of_the_day(conn, me.user_id)
+    recommended = home_data.bean_of_the_day(conn, me.user_id, mode or None)
     session = home_data.open_dialin(conn, me.user_id)
     if session is not None:
         session["suggestion"] = dialin_suggest(

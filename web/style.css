@@ -1822,3 +1822,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 /* Dial-In-Assistent: Tipp der KI unter der Empfehlung */
 .inset.assistant { margin-top: var(--sp-3); }
 .inset.assistant p { margin: var(--sp-1) 0 0; }
+
+/* Bohne des Tages: Lust-Schalter und bewährter Brew */
+.home-mode { margin: 0 0 var(--sp-3); }
+.proven { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--separator, var(--fill-strong)); }
+.proven-title { font-weight: 600; }
+.proven p { margin: var(--sp-1) 0 0; }
