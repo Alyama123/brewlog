@@ -64,6 +64,10 @@ phone, and the interface is available in German and English.
   brew of it to repeat in one tap. A switch for what you're in the mood for
   (straight, with milk, surprise me) picks the bean and brew that fit.
 - **Recipes** with optional timed steps, **statistics**.
+- **Tea and gongfu sessions**: with a gaiwan or small teapot one brew is the
+  whole session. A timer counts each infusion and suggests the next one (from
+  your last session with that tea, otherwise from starting values per tea
+  type); notes and thumbs per infusion; leaf amount from the vessel volume.
 - **Recipe catalog**: each recipe is an idea, tried, proven or discarded, with
   a source and what it suits (process, roast level, pressure profiling). The
   bean of the day offers an untried recipe as "new" when it suits the bean and

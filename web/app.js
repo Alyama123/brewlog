@@ -466,6 +466,8 @@ const KINDS = ["COFFEE", "TEA"];
 const TEA_TYPES = ["GREEN", "WHITE", "YELLOW", "OOLONG", "BLACK", "PUERH", "HERBAL"];
 
 function isTea(item) { return (item && item.kind) === "TEA"; }
+// Gefäße für viele kurze Aufgüsse; wie GONGFU_VESSELS in brewlog/tea.py
+const GONGFU_VESSELS = ["GAIWAN", "TEAPOT", "KYUSU"];
 
 /* Der Bestand heißt je nachdem, was drinsteht: "Bohnen", "Tee" oder neutral
    "Inventar". Abgeleitet statt eingestellt - wer nur Kaffee führt, soll nicht
@@ -571,6 +573,7 @@ function brewFormData() {
     notes: $("brewNotes").value.trim(),
     isDialIn: $("brewIsDialIn").checked ? 1 : 0,
     dialInRound: $("brewIsDialIn").checked ? Number($("brewRound").value || 1) : 0,
+    ...gongfuFormData(),
   };
 }
 
@@ -649,6 +652,12 @@ document.addEventListener("visibilitychange", () => {
 function updateRatio() {
   const dose = Number($("brewDose").value || 0);
   const out = Number($("brewYield").value || 0);
+  if (isGongfuForm()) {
+    // Beim Tee rechnet man in Gramm Blatt pro 100 ml, nicht 1:x
+    $("brewRatio").textContent = dose > 0 && out > 0
+      ? t("gongfu.ratio", { g: (dose / out * 100).toFixed(1) }) : "";
+    return;
+  }
   $("brewRatio").textContent = dose > 0
     ? t("brews.ratio", { ratio: (out / dose).toFixed(1) })
     : "";
@@ -859,6 +868,305 @@ function updateEspressoFields() {
 $("brewDevice").addEventListener("change", updateEspressoFields);
 
 /* ------------------------------------------------------------------
+   Gongfu: eine Tee-Sitzung mit vielen kurzen Aufgüssen
+
+   Ein Brew ist die ganze Sitzung. Jeder Aufguss kommt mit seiner echten
+   Zeit in eine Liste; die nächste Zielzeit schlägt die App vor - vom
+   letzten Mal mit diesem Tee, sonst aus den Startwerten der Teesorte.
+   Startwerte liefert der Server (/api/tea/presets, brewlog/tea.py).
+   ------------------------------------------------------------------ */
+let teaPresets = null;
+async function loadTeaPresets() {
+  if (teaPresets) return;
+  try { teaPresets = (await api("/api/tea/presets")).presets || {}; } catch { teaPresets = {}; }
+}
+
+function isGongfuDevice(device) {
+  return !!device && (device.kind === "TEA" || GONGFU_VESSELS.includes(device.category));
+}
+function isGongfuForm() {
+  const device = devices.find((d) => d.uuid === $("brewDevice").value);
+  if (device) return isGongfuDevice(device);
+  return isTea(beans.find((b) => b.uuid === $("brewBean").value));
+}
+function parseInfusions(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) return value;
+  try { const list = JSON.parse(value); return Array.isArray(list) ? list : []; } catch { return []; }
+}
+function currentTeaKey() {
+  const bean = beans.find((b) => b.uuid === $("brewBean").value);
+  return isTea(bean) && bean.teaType ? bean.teaType : "TEA";
+}
+function currentTeaPreset() {
+  return teaPresets ? (teaPresets[currentTeaKey()] || teaPresets.TEA || null) : null;
+}
+
+const gongfu = { list: [], previous: [], running: false, startedAt: null, tick: null, alerted: false };
+let gongfuAudio = null;
+
+function gongfuElapsed() {
+  return gongfu.running ? Math.max(0, Math.floor((Date.now() - gongfu.startedAt) / 1000)) : 0;
+}
+
+/** Wie brewlog/tea.next_target: das letzte Mal geht vor, sonst Startwert
+ *  und Zuschlag (ab dem vierten Aufguss anderthalbfach). */
+function gongfuNextTarget() {
+  const n = gongfu.list.length;
+  if (gongfu.previous[n] && gongfu.previous[n].s) return { s: gongfu.previous[n].s, fromLast: true };
+  const p = currentTeaPreset() || { firstS: 15, stepS: 5 };
+  if (n === 0) return { s: p.firstS, fromLast: false };
+  const step = n < 3 ? p.stepS : Math.round(p.stepS * 1.5);
+  return { s: (Number(gongfu.list[n - 1].s) || 0) + step, fromLast: false };
+}
+
+function gongfuStop() {
+  if (gongfu.tick) { clearInterval(gongfu.tick); gongfu.tick = null; }
+  gongfu.running = false;
+  gongfu.startedAt = null;
+}
+
+function gongfuBeep() {
+  try {
+    if (!gongfuAudio) return;
+    const osc = gongfuAudio.createOscillator();
+    const gain = gongfuAudio.createGain();
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.2, gongfuAudio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, gongfuAudio.currentTime + 0.4);
+    osc.connect(gain).connect(gongfuAudio.destination);
+    osc.start();
+    osc.stop(gongfuAudio.currentTime + 0.4);
+  } catch { /* ohne Ton geht es auch */ }
+}
+
+function gongfuPour() {
+  if (!gongfu.running) return;
+  gongfu.list.push({ s: Math.max(1, gongfuElapsed()) });
+  gongfuStop();
+  $("brewTime").value = gongfu.list[0].s;
+  renderGongfuList();
+  renderGongfuTimer();
+}
+
+$("gongfuStart").onclick = () => {
+  if (gongfu.running) { gongfuPour(); return; }
+  // Der Ton braucht eine Nutzer-Geste, also hier anlegen
+  try {
+    gongfuAudio = gongfuAudio || new (window.AudioContext || window.webkitAudioContext)();
+    gongfuAudio.resume?.();
+  } catch { gongfuAudio = null; }
+  gongfu.running = true;
+  gongfu.startedAt = Date.now();
+  gongfu.alerted = false;
+  gongfu.tick = setInterval(() => {
+    renderGongfuTimer();
+    if (!gongfu.alerted && gongfuElapsed() >= gongfuNextTarget().s) {
+      gongfu.alerted = true;
+      navigator.vibrate?.(200);
+      gongfuBeep();
+    }
+  }, 250);
+  renderGongfuTimer();
+};
+
+$("gongfuAdd").onclick = () => {
+  if (gongfu.running) return;
+  gongfu.list.push({ s: gongfuNextTarget().s });
+  $("brewTime").value = gongfu.list[0].s;
+  renderGongfuList();
+  renderGongfuTimer();
+};
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && gongfu.running) renderGongfuTimer();
+});
+
+function renderGongfuTimer() {
+  const n = gongfu.list.length;
+  const target = gongfuNextTarget();
+  const elapsed = gongfuElapsed();
+  const display = $("gongfuDisplay");
+  display.textContent = fmtDuration(gongfu.running ? elapsed : target.s);
+  display.classList.toggle("idle", !gongfu.running);
+  display.classList.toggle("due", gongfu.running && elapsed >= target.s);
+  $("gongfuTimer").classList.toggle("running", gongfu.running);
+  $("gongfuTarget").textContent = gongfu.running
+    ? t("gongfu.targetRunning", { n: n + 1, target: fmtDuration(target.s) })
+    : t(target.fromLast ? "gongfu.nextFromLast" : "gongfu.next", { n: n + 1, s: target.s });
+  $("gongfuStart").textContent = gongfu.running ? t("gongfu.pour") : t("gongfu.start", { n: n + 1 });
+  $("gongfuAdd").disabled = gongfu.running;
+  $("gongfuHint").textContent = gongfu.running ? ""
+    : t(n === 0 ? "gongfu.hintFirst" : "gongfu.hintNext");
+}
+
+function renderGongfuList() {
+  const list = $("gongfuList");
+  list.replaceChildren();
+  gongfu.list.forEach((step, i) => {
+    const li = el("li", "gongfu-step");
+    li.append(el("span", "gongfu-n", `${i + 1}.`));
+    const secs = el("input", "gongfu-secs");
+    secs.type = "number";
+    secs.min = "1";
+    secs.inputMode = "numeric";
+    secs.value = step.s;
+    secs.setAttribute("aria-label", t("gongfu.seconds", { n: i + 1 }));
+    secs.oninput = () => {
+      step.s = Math.max(1, Number(secs.value) || 1);
+      if (i === 0) $("brewTime").value = step.s;
+      renderGongfuTimer();
+    };
+    li.append(secs, el("span", "muted", "s"));
+    const note = el("input", "gongfu-note");
+    note.value = step.note || "";
+    note.maxLength = 200;
+    note.placeholder = t("gongfu.notePlaceholder");
+    note.setAttribute("aria-label", t("gongfu.note", { n: i + 1 }));
+    note.oninput = () => { step.note = note.value; };
+    li.append(note);
+    [[1, "👍", "gongfu.good"], [-1, "👎", "gongfu.bad"]].forEach(([value, icon, label]) => {
+      const b = el("button", "gongfu-thumb" + (step.thumb === value ? " on" : ""), icon);
+      b.type = "button";
+      b.setAttribute("aria-label", t(label));
+      b.setAttribute("aria-pressed", String(step.thumb === value));
+      b.onclick = () => {
+        step.thumb = step.thumb === value ? undefined : value;
+        renderGongfuList();
+      };
+      li.append(b);
+    });
+    const rm = el("button", "gongfu-remove", "×");
+    rm.type = "button";
+    rm.setAttribute("aria-label", t("gongfu.remove", { n: i + 1 }));
+    rm.onclick = () => {
+      gongfu.list.splice(i, 1);
+      if (gongfu.list[0]) $("brewTime").value = gongfu.list[0].s;
+      renderGongfuList();
+      renderGongfuTimer();
+    };
+    li.append(rm);
+    list.append(li);
+  });
+}
+
+function renderGongfuPreset() {
+  const p = currentTeaPreset();
+  const box = $("gongfuPreset");
+  if (!p) { box.textContent = ""; return; }
+  const lang = currentLang() === "en" ? "en" : "de";
+  box.textContent = t("gongfu.preset", {
+    type: t(currentTeaKey() === "TEA" ? "gongfu.anyTea" : "tea." + currentTeaKey()),
+    ratio: `${p.ratioRange[0]}–${p.ratioRange[1]}`,
+    temp: `${p.tempRange[0]}–${p.tempRange[1]}`,
+    first: p.firstS, step: p.stepS,
+    rinse: t(p.rinse ? "gongfu.rinseYes" : "gongfu.rinseNo"),
+  }) + (p.tip && p.tip[lang] ? " " + p.tip[lang] : "");
+}
+
+/** Beschriftung samt i18n-Schlüssel tauschen, damit ein Sprachwechsel sie
+ *  nicht zurücksetzt. */
+function relabel(input, key) {
+  const span = input.closest("label").querySelector("span[data-i18n]");
+  if (!span) return;
+  span.dataset.i18n = key;
+  span.textContent = t(key);
+}
+
+/** Startwerte der Teesorte ins Formular: Blattmenge aus dem Gefäßvolumen. */
+function applyTeaPreset() {
+  if (!isGongfuForm()) return;
+  const p = currentTeaPreset();
+  if (!p) return;
+  const device = devices.find((d) => d.uuid === $("brewDevice").value);
+  const volume = (device && device.volumeMl) || 100;
+  $("brewYield").value = volume;
+  $("brewDose").value = Math.round(p.ratio * volume / 10) / 10;
+  $("brewTemp").value = p.temp;
+  $("brewTime").value = p.firstS;
+  $("brewRinses").value = String(p.rinse);
+  renderRatings();
+  updateRatio();
+  renderGongfuTimer();
+}
+
+/** Gerät oder Tee gewechselt: Felder umschalten, letzte Sitzung als
+ *  Vorbild holen, bei einem neuen Brew ohne Vorgeschichte Startwerte setzen. */
+function gongfuContextChanged(applyPreset) {
+  const gong = isGongfuForm();
+  $("brewGongfu").classList.toggle("hidden", !gong);
+  document.querySelector("#brewForm .timer").classList.toggle("hidden", gong);
+  [$("brewTime"), $("brewGrind"), $("brewDrink")].forEach((f) =>
+    f.closest("label").classList.toggle("hidden", gong));
+  relabel($("brewDose"), gong ? "gongfu.leaf" : "brews.dose");
+  relabel($("brewYield"), gong ? "gongfu.water" : "brews.yield");
+  const editing = !!$("brewUuid").value;
+  const beanUuid = $("brewBean").value || null;
+  const deviceUuid = $("brewDevice").value || null;
+  const last = editing ? null : lastMatchingBrew(beanUuid, deviceUuid);
+  gongfu.previous = last ? parseInfusions(last.infusions) : [];
+  if (applyPreset && gong && !editing && !brewValuesTouched && !last) applyTeaPreset();
+  if (gong) {
+    renderGongfuPreset();
+    renderGongfuList();
+    renderGongfuTimer();
+  } else {
+    gongfuStop();
+  }
+  updateRatio();
+}
+
+function gongfuReset(list) {
+  gongfuStop();
+  gongfu.list = list.map((step) => ({ ...step }));
+  gongfuContextChanged(false);
+}
+
+/** Was die Sitzung zum Speichern beiträgt. Beim Kaffee bleibt es leer. */
+function gongfuFormData() {
+  if (!isGongfuForm()) return { infusions: "", rinses: 0 };
+  gongfuPour();  // läuft noch ein Aufguss, zählt er mit
+  const list = gongfu.list.filter((step) => step.s > 0).map((step) => {
+    const out = { s: step.s };
+    if (step.note && step.note.trim()) out.note = step.note.trim();
+    if (step.thumb) out.thumb = step.thumb;
+    return out;
+  });
+  const out = {
+    infusions: list,
+    rinses: Number($("brewRinses").value || 0),
+    grindSetting: "", pressureBar: null, timedFrom: null,
+    drink: "", withMilk: 0, milkGrams: null,
+  };
+  if (list.length) out.brewTimeSeconds = list[0].s;
+  return out;
+}
+
+/** Aufgüsse in der Detailansicht eines Brews. */
+function gongfuDetail(b) {
+  const list = parseInfusions(b.infusions);
+  if (!list.length && !b.rinses) return [];
+  const out = [el("h3", null, t("gongfu.title"))];
+  if (b.rinses) out.push(el("p", "muted", t("gongfu.rinsedTimes", { n: b.rinses })));
+  if (list.length) {
+    const ol = el("ol", "gongfu-detail");
+    list.forEach((step) => {
+      const li = el("li");
+      li.append(el("span", "step-time", `${step.s} s`));
+      const extra = [step.note, step.thumb === 1 ? "👍" : step.thumb === -1 ? "👎" : null]
+        .filter(Boolean).join(" ");
+      if (extra) li.append(el("span", null, extra));
+      ol.append(li);
+    });
+    out.push(ol);
+  }
+  return out;
+}
+
+$("brewDevice").addEventListener("change", () => gongfuContextChanged(true));
+$("brewBean").addEventListener("change", () => gongfuContextChanged(true));
+
+/* ------------------------------------------------------------------
    Rezept im Brew-Formular
 
    Wer nach Rezept brüht, will den Ablauf sehen, ohne das Formular zu
@@ -966,6 +1274,8 @@ function resetBrewForm(prefill = {}) {
   $("brewIsDialIn").checked = !!prefill.isDialIn;
   $("brewRound").value = prefill.dialInRound ?? 1;
   $("brewRoundWrap").classList.toggle("hidden", !$("brewIsDialIn").checked);
+  $("brewRinses").value = String(prefill.rinses ?? 0);
+  gongfuReset([]);
   timerSet($("brewTime").value);
   updateRatio();
   updateGrindHint();
@@ -983,6 +1293,7 @@ async function ensureLists() {
   if (!beans.length) pending.push(api("/api/beans").then((r) => (beans = r)));
   if (!devices.length) pending.push(api("/api/devices").then((r) => (devices = r)));
   if (!recipes.length) pending.push(api("/api/recipes").then((r) => (recipes = r)));
+  if (!teaPresets) pending.push(loadTeaPresets());
   if (!allBrews.length) pending.push(api("/api/brews").then((r) => {
     allBrews = [...r].sort((a, b) => b.dateEpochMillis - a.dateEpochMillis);
   }));
@@ -998,7 +1309,7 @@ async function ensureLists() {
    nach einem V60 also Espresso-Werte und nichts ausgewählt.
    ------------------------------------------------------------------ */
 const REPEAT_FIELDS = ["doseGrams", "yieldGrams", "brewTimeSeconds", "waterTempCelsius",
-  "grindSetting", "pressureBar", "timedFrom"];
+  "grindSetting", "pressureBar", "timedFrom", "rinses"];
 // Milch bewusst nicht: ob der nächste Shot ein Cappuccino wird, sagt der
 // letzte nicht voraus. Das übernimmt nur ein gewähltes Rezept.
 
@@ -1055,10 +1366,17 @@ async function openBrewForm(prefill = {}) {
   // Ohne Vorgabe: Bohne und Gerät des letzten Brews. Mit Vorgabe nur einer
   // Bohne (z. B. "Damit brühen"): das Gerät, an dem sie zuletzt lief.
   const latest = allBrews[0];
-  const beanUuid = prefill.beanUuid
+  let beanUuid = prefill.beanUuid
     ?? (prefill.deviceUuid ? lastMatchingBrew(null, prefill.deviceUuid)?.beanUuid : latest?.beanUuid);
-  const deviceUuid = prefill.deviceUuid
+  let deviceUuid = prefill.deviceUuid
     ?? (beanUuid ? lastMatchingBrew(beanUuid, null)?.deviceUuid : latest?.deviceUuid);
+  // Ganz am Anfang gibt es keinen letzten Brew. Steht nur eine Sorte und ein
+  // Gerät zur Wahl, ist die Frage schon beantwortet.
+  const only = (list) => (list.length === 1 ? list[0].uuid : undefined);
+  if (!latest && !beanUuid && !prefill.beanUuid) {
+    beanUuid = only(beans.filter((b) => !b.isArchived));
+  }
+  if (!latest && !deviceUuid) deviceUuid = only(brewers());
   // Werte aus einem Vorschlag (Dial-In) gehen den alten vor
   const merged = {
     ...repeatValues(lastMatchingBrew(beanUuid, deviceUuid)),
@@ -1070,11 +1388,15 @@ async function openBrewForm(prefill = {}) {
   if (!beans.some((b) => b.uuid === merged.beanUuid)) merged.beanUuid = "";
   if (!devices.some((d) => d.uuid === merged.deviceUuid)) merged.deviceUuid = "";
   resetBrewForm(merged);
+  // Erster Tee an diesem Gefäß: Startwerte der Teesorte statt Kaffeewerten
+  if (!lastMatchingBrew(merged.beanUuid, merged.deviceUuid) && prefill.doseGrams === undefined) {
+    applyTeaPreset();
+  }
   showSheet("brewSheet");
 }
 
 $("newBrewBtn").onclick = () => openBrewForm();
-$("brewCancel").onclick = () => { timerStop(); hideSheet(); };
+$("brewCancel").onclick = () => { timerStop(); gongfuStop(); hideSheet(); };
 
 $("brewForm").onsubmit = async (e) => {
   e.preventDefault();
@@ -1086,6 +1408,7 @@ $("brewForm").onsubmit = async (e) => {
   }, t(uuid ? "brews.saved" : "brews.created"));
   if (!ok) return;
   timerStop();
+  gongfuStop();
   hideSheet();
   await refreshAll();
 };
@@ -1127,6 +1450,8 @@ function editBrew(b) {
   $("brewIsDialIn").checked = !!b.isDialIn;
   $("brewRound").value = b.dialInRound || 1;
   $("brewRoundWrap").classList.toggle("hidden", !b.isDialIn);
+  $("brewRinses").value = String(b.rinses || 0);
+  gongfuReset(parseInfusions(b.infusions));
   timerSet(b.brewTimeSeconds);
   updateRatio();
   updateGrindHint();
@@ -1180,11 +1505,19 @@ function showBrewDetail(b) {
   // Die Zahlen, mit denen man den Shot wiederholt
   const facts = el("div", "facts");
   const ratio = b.doseGrams > 0 ? (b.yieldGrams / b.doseGrams).toFixed(1) : null;
-  facts.append(fact(t("brews.dose2yield"),
-    `${fmtG(b.doseGrams)} → ${fmtG(b.yieldGrams)} g`, ratio ? `1:${ratio}` : null));
+  if (isGongfuDevice(device)) {
+    facts.append(fact(t("gongfu.leafWater"), `${fmtG(b.doseGrams)} g · ${fmtG(b.yieldGrams)} ml`,
+      b.yieldGrams > 0 ? t("gongfu.ratio", { g: (b.doseGrams / b.yieldGrams * 100).toFixed(1) }) : null));
+  } else {
+    facts.append(fact(t("brews.dose2yield"),
+      `${fmtG(b.doseGrams)} → ${fmtG(b.yieldGrams)} g`, ratio ? `1:${ratio}` : null));
+  }
   const timedFrom = b.timedFrom || defaultTimedFrom();
-  facts.append(fact(t("detail.time"), fmtDuration(b.brewTimeSeconds),
-    espresso ? t(timedFrom === "PUMP" ? "brews.timedFromPump" : "brews.timedFromDrops") : null));
+  // Bei einer Gongfu-Sitzung stehen die Zeiten unten in der Aufgussliste
+  if (!isGongfuDevice(device) || !parseInfusions(b.infusions).length) {
+    facts.append(fact(t("detail.time"), fmtDuration(b.brewTimeSeconds),
+      espresso ? t(timedFrom === "PUMP" ? "brews.timedFromPump" : "brews.timedFromDrops") : null));
+  }
   // Gramm pro Sekunde - so lassen sich Rezepte wie Big Sur vergleichen,
   // auch wenn die Uhr mal ab Pumpe, mal ab Tropfen lief
   if (espresso && b.brewTimeSeconds > 0) {
@@ -1196,6 +1529,7 @@ function showBrewDetail(b) {
   if (b.pressureBar != null) facts.append(fact(t("detail.pressure"), `${fmtG(b.pressureBar)} bar`));
   if (b.tds != null) facts.append(fact(t("brews.tds"), `${b.tds} %`));
   body.append(facts);
+  gongfuDetail(b).forEach((n) => body.append(n));
 
   // Geschmack: nur, was auch beurteilt wurde
   const taste = [];
@@ -1253,9 +1587,12 @@ async function loadBrews() {
     const main = el("div", "main");
     main.append(el("div", "title", beanName[b.beanUuid] || t("brews.unknownBean")));
     const ratio = b.doseGrams > 0 ? (b.yieldGrams / b.doseGrams).toFixed(1) : "–";
+    const steps = parseInfusions(b.infusions);
     const facts = [devName[b.deviceUuid] || "–",
-      `${fmtG(b.doseGrams)} g → ${Math.round(b.yieldGrams)} g (1:${ratio})`,
-      fmtDuration(b.brewTimeSeconds)];
+      steps.length
+        ? `${fmtG(b.doseGrams)} g · ${Math.round(b.yieldGrams)} ml`
+        : `${fmtG(b.doseGrams)} g → ${Math.round(b.yieldGrams)} g (1:${ratio})`,
+      steps.length ? t("gongfu.count", { n: steps.length }) : fmtDuration(b.brewTimeSeconds)];
     if (b.pressureBar != null) facts.push(`${fmtG(b.pressureBar)} bar`);
     main.append(el("div", "sub", facts.join(" · ")));
     main.append(el("div", "sub", fmtDateTime(b.dateEpochMillis)));
@@ -1501,19 +1838,25 @@ function fillGearFields(d) {
   $("deviceTempOptions").value = (d.tempOptions || "").split(",").filter(Boolean).join(", ");
   $("devicePressureProfiling").checked = !!d.pressureProfiling;
   $("deviceDetails").value = d.details || "";
-  $("deviceGear").open = !!(d.model || d.tempOptions || d.pressureProfiling || d.details);
+  $("deviceVolume").value = d.volumeMl ?? "";
+  $("deviceGear").open = !!(d.model || d.tempOptions || d.pressureProfiling || d.details || d.volumeMl);
   updateGearFields();
 }
 
 function updateGearFields() {
   const grinder = $("deviceCategory").value === "GRINDER";
-  $("deviceRatioField").classList.toggle("hidden", grinder);
+  // Teegefäße: kein Brühverhältnis und keine Maschinenstufen, dafür Volumen
+  const vessel = $("deviceKind").value === "TEA" || GONGFU_VESSELS.includes($("deviceCategory").value);
+  $("deviceRatioField").classList.toggle("hidden", grinder || vessel);
   document.querySelectorAll("#deviceGear .gear-brewer")
-    .forEach((n) => n.classList.toggle("hidden", grinder));
+    .forEach((n) => n.classList.toggle("hidden", grinder || vessel));
+  document.querySelectorAll("#deviceGear .gear-tea")
+    .forEach((n) => n.classList.toggle("hidden", !vessel));
   // Bei der Mühle sind die Details der eigentliche Inhalt
   if (grinder) $("deviceGear").open = true;
 }
 $("deviceCategory").addEventListener("change", updateGearFields);
+$("deviceKind").addEventListener("change", updateGearFields);
 $("deviceCancel").onclick = hideSheet;
 $("deviceDialogClose").onclick = hideSheet;
 
@@ -1529,6 +1872,7 @@ $("deviceForm").onsubmit = async (e) => {
     tempOptions: $("deviceTempOptions").value,
     pressureProfiling: $("devicePressureProfiling").checked ? 1 : 0,
     details: $("deviceDetails").value.trim(),
+    volumeMl: optionalNumber($("deviceVolume").value),
   };
   if (!data.name) return;
   const uuid = $("deviceUuid").value;

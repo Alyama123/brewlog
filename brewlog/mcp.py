@@ -28,7 +28,7 @@ from datetime import date, datetime, timezone
 from typing import Any, Callable
 
 from . import brews as brew_ops
-from . import auth, db, home
+from . import auth, db, home, tea
 from .db import now_millis, upsert
 from .dialin import suggest as dialin_suggest
 
@@ -67,6 +67,13 @@ those temperatures, so adjust grind, ratio or pressure instead of temperature. \
 Only suggest pressure or flow profiles when pressure_profiling is true. A \
 device with category GRINDER is the grinder; its details explain the grind \
 scale. Missing fields mean "not specified", not "not available".
+
+Tea: a gongfu session (gaiwan, teapot, kyusu) is ONE brew with a list of \
+infusions (every steep from the same leaves, in seconds) and rinses; dose_g is \
+the leaf, yield_g the water per steep (vessel volume), time_s the first steep. \
+Devices may carry volume_ml. Change one lever at a time (time first, then \
+temperature, then leaf) and tell bitterness (taste) from astringency (drying \
+feel).
 
 Recipes form a catalog: catalog_status is idea (never brewed), tried, proven (a brew with 4+ stars) or discarded. When the user asks for new recipe ideas, use suggest_recipe: it lands in the idea inbox and the app offers it as "new" on the bean of the day where bean and gear fit. Never re-suggest a discarded recipe.
 """
@@ -215,6 +222,11 @@ def _brew_out(b: dict, beans: dict, devices: dict, recipes: dict) -> dict:
         "flavor_notes": [f for f in (b.get("flavorNotes") or "").split(",") if f],
         "notes": b.get("notes"),
         "dial_in_round": b["dialInRound"] if b.get("isDialIn") else None,
+        "rinses": b.get("rinses") or None,
+        "infusions": [_clean({"seconds": i["s"], "temp_c": i.get("tempC"),
+                              "note": i.get("note"),
+                              "verdict": {1: "good", -1: "bad"}.get(i.get("thumb"))})
+                      for i in tea.parse_infusions(b.get("infusions"))] or None,
     })
 
 
@@ -266,7 +278,10 @@ def _device_out(d: dict) -> dict:
     out = {"id": d["uuid"], "name": d["name"], "kind": d.get("kind") or "COFFEE",
            "category": d["category"], "model": d.get("model") or None,
            "details": d.get("details") or None}
-    if d["category"] != "GRINDER":
+    if d.get("volumeMl"):
+        out["volume_ml"] = d["volumeMl"]
+    # Ratio, Temperaturstufen und Druck sind Kaffeemaschinen-Angaben
+    if d["category"] != "GRINDER" and (d.get("kind") or "COFFEE") != "TEA":
         out["default_ratio"] = d["defaultRatio"]
         temps = [float(t) for t in (d.get("tempOptions") or "").split(",") if t]
         if temps:
@@ -465,6 +480,15 @@ def _brew_payload(conn, caller: Caller, args: dict) -> dict:
         out["drink"] = args["drink"] or ""
     if "milk_g" in args:
         out["milkGrams"] = args["milk_g"]
+    if "rinses" in args:
+        out["rinses"] = args["rinses"] or 0
+    if "infusions" in args:
+        steps = [{"s": i.get("seconds"), "tempC": i.get("temp_c"), "note": i.get("note"),
+                  "thumb": {"good": 1, "bad": -1}.get(i.get("verdict"))}
+                 for i in (args["infusions"] or []) if isinstance(i, dict)]
+        out["infusions"] = steps
+        if steps and steps[0].get("s") and "brewTimeSeconds" not in out:
+            out["brewTimeSeconds"] = steps[0]["s"]
     if "flavor_notes" in args:
         out["flavorNotes"] = args["flavor_notes"] or []
     if args.get("date"):
@@ -761,6 +785,17 @@ BREW_PROPS: dict[str, Any] = {
     "dial_in": {"type": "boolean",
                 "description": "Part of dialing in this bean on this device. Round counts up automatically"},
     "dial_in_round": {"type": "integer", "minimum": 1},
+    "rinses": {"type": "integer", "minimum": 0, "maximum": 5,
+               "description": "Tea: how often the leaves were rinsed before the first steep"},
+    "infusions": {"type": "array", "maxItems": 30,
+                  "description": "Tea gongfu session: every steep from the same leaves, in order. "
+                                 "time_s is then the first steep. Replaces the whole list.",
+                  "items": {"type": "object", "properties": {
+                      "seconds": {"type": "integer", "minimum": 1},
+                      "temp_c": {"type": "number"},
+                      "note": {"type": "string", "maxLength": 200},
+                      "verdict": {"type": "string", "enum": ["good", "bad"]},
+                  }, "required": ["seconds"]}},
 }
 
 BEAN_PROPS: dict[str, Any] = {

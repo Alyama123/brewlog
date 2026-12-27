@@ -241,6 +241,26 @@ def main() -> None:
 
     print("\nStartseite")
     st, home = call("GET", "/api/home?lang=de");      check("Startseite", st)
+    st, pre = call("GET", "/api/tea/presets")
+    check("Tee-Startwerte", st if "OOLONG" in pre.get("presets", {}) else 0)
+    st, gw = call("POST", "/api/devices", {"name": "Gaiwan", "category": "GAIWAN", "kind": "TEA",
+                                          "volumeMl": "105"})
+    check("Gaiwan mit Volumen", st)
+    st, tee = call("POST", "/api/beans", {"name": "TGY", "kind": "TEA", "teaType": "OOLONG",
+                                         "weightGrams": 50, "remainingGrams": 50})
+    st, ses = call("POST", "/api/brews", {"beanUuid": tee.get("uuid"), "deviceUuid": gw.get("uuid"),
+                   "doseGrams": 6, "yieldGrams": 105, "brewTimeSeconds": 20, "waterTempCelsius": 95,
+                   "rating": 4, "rinses": 1, "infusions": [{"s": 20}, {"s": 10, "note": "Orchidee"}]})
+    check("Gongfu-Sitzung speichern", st)
+    st, lst = call("GET", "/api/brews")
+    saved = next((b for b in lst if b.get("uuid") == ses.get("uuid")), {})
+    check("Sitzung mit Aufgüssen gelesen", st if '"Orchidee"' in (saved.get("infusions") or "")
+          and saved.get("rinses") == 1 else 0)
+    st, devs = call("GET", "/api/devices")
+    check("Gefäßvolumen gelesen", st if any(d.get("volumeMl") == 105 for d in devs) else 0)
+    call("DELETE", f"/api/brews/{ses.get('uuid')}")
+    call("DELETE", f"/api/beans/{tee.get('uuid')}")
+    call("DELETE", f"/api/devices/{gw.get('uuid')}")
     st, rec = call("POST", "/api/recipes", {"name": "Katalog-Idee", "status": "idea",
                    "fitsProcess": "natural,kakao", "source": "https://example.org"})
     st, lst = call("GET", "/api/recipes")

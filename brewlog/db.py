@@ -14,6 +14,8 @@ import time
 from contextlib import contextmanager
 from typing import Any, Iterator
 
+from . import tea
+
 DB_PATH = os.environ.get("BREWLOG_DB", "/data/brewlog.db")
 
 _local = threading.local()
@@ -71,6 +73,9 @@ SCHEMA: dict[str, list[tuple[str, str]]] = {
         ("pressureProfiling", "INTEGER NOT NULL DEFAULT 0"),
         # Freitext: Körbe, Eigenheiten, Umbauten, Skala der Mühle
         ("details", "TEXT NOT NULL DEFAULT ''"),
+        # Teegefäß: Volumen in ml bis zur Deckelauflage. Daraus rechnet die
+        # App die Blattmenge. Leer = nicht gemessen.
+        ("volumeMl", "REAL"),
         ("createdAtEpochMillis", "INTEGER NOT NULL"),
         ("updatedAtEpochMillis", "INTEGER NOT NULL"),
         ("isDeleted", "INTEGER NOT NULL DEFAULT 0"),
@@ -197,6 +202,12 @@ SCHEMA: dict[str, list[tuple[str, str]]] = {
         # der Sitzung. Nur über den Connector und nur mit eingeschaltetem
         # Dial-In-Assistenten. Leer = keiner.
         ("assistantAdvice", "TEXT NOT NULL DEFAULT ''"),
+        # Gongfu: die Aufgüsse aus denselben Blättern als JSON-Liste
+        # [{"s": 10, "tempC": 95, "note": "...", "thumb": 1}]. Leer = einer.
+        # brewTimeSeconds ist dann der erste Aufguss.
+        ("infusions", "TEXT NOT NULL DEFAULT ''"),
+        # Wie oft die Blätter vor dem ersten Aufguss gespült wurden
+        ("rinses", "INTEGER NOT NULL DEFAULT 0"),
         ("updatedAtEpochMillis", "INTEGER NOT NULL"),
         ("isDeleted", "INTEGER NOT NULL DEFAULT 0"),
     ],
@@ -475,6 +486,12 @@ def _normalize_row(row: dict[str, Any]) -> dict[str, Any]:
             row[key] = 1 if row[key] in (1, True, "1", "true") else 0
     if "milkGrams" in row:
         row["milkGrams"] = _normalize_milk_grams(row["milkGrams"])
+    if "infusions" in row:
+        row["infusions"] = tea.normalize_infusions(row["infusions"])
+    if "rinses" in row:
+        row["rinses"] = tea.normalize_rinses(row["rinses"])
+    if "volumeMl" in row:
+        row["volumeMl"] = tea.normalize_volume(row["volumeMl"])
     if "drink" in row:
         row["drink"] = normalize_drink(row["drink"])
         # Ein Milchgetränk ist immer "mit Milch". Umgekehrt nicht: ein

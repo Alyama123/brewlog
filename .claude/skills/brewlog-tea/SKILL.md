@@ -18,8 +18,13 @@ Startwerte geben, jeden Aufguss festhalten und sagen, was man beim nächsten Mal
 - Tee-Geräte: Kategorien `GAIWAN`, `TEAPOT`, `KYUSU`.
 - Frischekurven je Teesorte in `brewlog/home.py` (`FRESHNESS`); Pu-Erh altert
   absichtlich (`aging`).
-- Ein Brew ist **ein** Aufguss: Dosis, Wasser, Zeit, Temperatur. Mehrere
-  Aufgüsse aus denselben Blättern lassen sich noch nicht sauber erfassen.
+- **Gongfu-Sitzungen (seit 1.7.0)**: Mit Gefäß `GAIWAN/TEAPOT/KYUSU` oder
+  Tee-Gerät ist ein Brew die ganze Sitzung. `brews.infusions` (JSON-Liste
+  `{s, tempC?, note?, thumb?}`), `brews.rinses`, `devices.volumeMl`;
+  `doseGrams` = Blatt, `yieldGrams` = Wasser pro Aufguss, `brewTimeSeconds` =
+  erster Aufguss. Startwerte und Zielzeit-Logik in `brewlog/tea.py`
+  (`PRESETS`, `next_target`), im Web gespiegelt in `gongfuNextTarget`;
+  Endpoint `/api/tea/presets`. Tests: `tests/test_tea.py`.
 - Dial-In ist für Tee bewusst gesperrt (`home.open_dialin`,
   `main.py` Dial-In-Liste), weil die Regeln Mahlgrad und Ratio drehen.
 

@@ -462,6 +462,32 @@
 
       <p class="muted" id="brewRatio"></p>
 
+      <!-- Gongfu: viele kurze Aufgüsse aus denselben Blättern. Ein Brew ist
+           die ganze Sitzung; jeder Aufguss landet in der Liste darunter. -->
+      <section id="brewGongfu" class="gongfu hidden" aria-labelledby="gongfuTitle">
+        <h3 id="gongfuTitle" data-i18n="gongfu.title">Aufgüsse</h3>
+        <p class="muted" id="gongfuPreset"></p>
+        <div class="rate-row">
+          <span class="rate-label" data-i18n="gongfu.rinses">Gespült</span>
+          <div class="segments mini" data-for="brewRinses" data-required role="group" data-i18n-aria="gongfu.rinses">
+            <button type="button" data-value="0">0×</button>
+            <button type="button" data-value="1">1×</button>
+            <button type="button" data-value="2">2×</button>
+          </div>
+          <input type="hidden" id="brewRinses" value="0">
+        </div>
+        <div class="gongfu-timer" id="gongfuTimer">
+          <div class="gongfu-display" id="gongfuDisplay" aria-live="off">0:00</div>
+          <div class="gongfu-target" id="gongfuTarget" aria-live="polite"></div>
+          <div class="timer-buttons">
+            <button type="button" id="gongfuStart" class="primary"></button>
+            <button type="button" id="gongfuAdd" data-i18n="gongfu.addManual">Ohne Timer eintragen</button>
+          </div>
+          <p class="muted" id="gongfuHint"></p>
+        </div>
+        <ol id="gongfuList" class="gongfu-list"></ol>
+      </section>
+
       <!-- Das gewählte Rezept zum Nachlesen, während man brüht. Läuft der
            Timer, ist der aktuelle Schritt hervorgehoben. -->
       <div id="brewRecipePanel" class="recipe-panel hidden" aria-live="polite"></div>
@@ -779,6 +805,9 @@
           <span class="summary-hint" data-i18n="devices.gearHint">optional, hilft bei Vorschlägen</span></summary>
         <div class="grid">
           <label><span data-i18n="devices.model">Modell</span><input id="deviceModel" autocomplete="off"></label>
+          <label class="gear-tea hidden"><span data-i18n="devices.volume">Volumen (ml)</span>
+            <input id="deviceVolume" type="number" step="1" min="10" max="2000" inputmode="numeric"
+                   data-i18n-placeholder="devices.volumePlaceholder"></label>
           <label class="gear-brewer"><span data-i18n="devices.tempOptions">Temperaturstufen (°C)</span>
             <input id="deviceTempOptions" inputmode="decimal" autocomplete="off" data-i18n-placeholder="devices.tempOptionsPlaceholder"></label>
         </div>

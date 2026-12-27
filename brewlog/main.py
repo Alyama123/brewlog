@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from . import gear, db
+from . import gear, db, tea
 from .db import now_millis, transaction, upsert
 from .sync import apply_all, collect_changes
 from . import backup as backup_ops
@@ -994,6 +994,12 @@ def passkey_login_finish(request: Request, response: Response,
     response.delete_cookie(PASSKEY_COOKIE, path="/")
     return {"username": stored["username"]}
 
+
+
+@app.get("/api/tea/presets")
+def tea_presets(me: auth.Principal = Depends(require_auth)) -> dict:
+    """Gongfu-Startwerte je Teesorte - eine Quelle für Web und Connector."""
+    return {"presets": tea.PRESETS, "vessels": list(tea.GONGFU_VESSELS)}
 
 
 @app.get("/api/home")

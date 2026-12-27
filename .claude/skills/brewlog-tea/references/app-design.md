@@ -38,7 +38,7 @@ Reihenfolge entscheidet der Nutzer.
 
 ## Bausteine in empfohlener Reihenfolge
 
-### 1. Gongfu-Sitzung im Brew-Formular (größter Lerneffekt)
+### 1. Gongfu-Sitzung im Brew-Formular (größter Lerneffekt) – erledigt in 1.7.0
 
 - Wenn Gerät oder Zutat Tee ist und das Gerät GAIWAN/TEAPOT/KYUSU: Formular
   zeigt Blattmenge, Gefäßvolumen, Temperatur, „gespült ×“ und eine

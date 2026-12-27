@@ -1830,3 +1830,22 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .proven p { margin: var(--sp-1) 0 0; }
 .item.dimmed { opacity: .55; }
 #recipeCatalog .rate-label { margin-top: var(--sp-2); }
+
+/* Gongfu: Aufgussliste und Timer */
+.gongfu { margin-top: var(--sp-3); }
+.gongfu-timer { text-align: center; padding: var(--sp-3); border-radius: var(--radius, 12px); background: var(--fill, rgba(127,127,127,.08)); margin: var(--sp-2) 0; }
+.gongfu-display { font-size: 2.6rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.gongfu-display.idle { opacity: .45; }
+.gongfu-display.due { color: var(--accent); }
+.gongfu-target { margin: var(--sp-1) 0 var(--sp-2); }
+.gongfu-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-2); }
+.gongfu-step { display: flex; align-items: center; gap: var(--sp-2); }
+.gongfu-n { min-width: 2ch; font-variant-numeric: tabular-nums; }
+.gongfu-secs { width: 4.5em; }
+.gongfu-note { flex: 1; min-width: 0; }
+.gongfu-thumb, .gongfu-remove { padding: 4px 8px; min-width: 36px; }
+.gongfu-thumb { opacity: .45; }
+.gongfu-thumb.on { opacity: 1; background: var(--tint-soft); border-color: var(--accent); }
+.gongfu-detail { padding-left: 1.4em; }
+.gongfu-detail li { margin: 2px 0; }
+.gongfu-detail .step-time { display: inline-block; min-width: 4em; font-variant-numeric: tabular-nums; }

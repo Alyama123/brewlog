@@ -23,6 +23,9 @@ def normalize(row: dict) -> dict:
         row["tempOptions"] = ",".join(f"{t:g}" for t in sorted(temps))
     if "pressureProfiling" in row:
         row["pressureProfiling"] = 1 if row.get("pressureProfiling") else 0
+    if "volumeMl" in row:
+        from .tea import normalize_volume
+        row["volumeMl"] = normalize_volume(row.get("volumeMl"))
     for key in ("model", "details"):
         if key in row:
             row[key] = str(row.get(key) or "").strip()
